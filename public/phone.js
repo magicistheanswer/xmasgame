@@ -36,7 +36,7 @@ function showJoin(err){
   joinShown=true;lastPhase='';
   $('#app').innerHTML=`<div class="center" style="padding-top:4vh">
    <h1>Die grosse<br>Bescherung</h1>
-   <p class="mut big" style="margin:12px 0 24px">Film-Quiz und Fallenbau. Der Raumcode steht auf dem Fernseher.</p></div>
+   <p class="mut big" style="margin:12px 0 24px">Weihnachts-Quiz und Fallenbau. Der Raumcode steht auf dem Fernseher.</p></div>
    <form id="joinform" class="card" autocomplete="off">
     <label class="field">Raumcode<input id="code" class="codein" maxlength="4" inputmode="text" autocapitalize="characters" value="${esc((urlCode||me.code||'').toUpperCase())}"></label>
     <label class="field">Dein Name<input id="name" maxlength="18" value="${esc(me.name||'')}" autocomplete="given-name"></label>

@@ -5,12 +5,12 @@ const K1='Kevin – Allein zu Haus',K2='Kevin – Allein in New York',SB='Schön
 
 // t: Zitat | Szene | Wissen ; a[0] ist richtig ; h: schwer (doppelte Taler)
 const Q=[
-{t:'Zitat',z:'„Keep the change, ya filthy animal.“',q:'Aus welchem Film stammt dieses Zitat?',a:[K1,SB,MB,'Der Grinch'],x:'Kevin spielt den Satz aus dem Gangsterfilm „Angels with Filthy Souls“ ab, um den Pizzaboten zu erschrecken.'},
-{t:'Zitat',z:'„Shitter was full!“',q:'Wer sagt das – im Bademantel, am Gully stehend?',a:['Cousin Eddie','Clark Griswold','Onkel Lewis','Russ Griswold'],x:'Eddie entleert den Abwassertank seines Wohnmobils direkt in den Kanal.'},
-{t:'Zitat',z:'„Save the neck for me, Clark.“',q:'Wer möchte beim Festessen unbedingt den Hals haben?',a:['Cousin Eddie','Tante Bethany','Ellen Griswold','Opa Art'],x:'Der Truthahn ist danach allerdings so trocken, dass niemand viel davon hat.'},
-{t:'Zitat',z:'„This is my house. I have to defend it.“',q:'Aus welchem Film stammt dieser Satz?',a:[K1,K2,SB,MB],x:'Mit diesem Entschluss beginnt Kevins grosse Fallen-Bastelei.'},
-{t:'Zitat',z:'„Buzz, your girlfriend … Woof!“',q:'In welchem Film fällt dieser Spruch?',a:[K1,K2,SB,MB],x:'Kevin findet das Foto von Buzz’ Freundin in dessen Zimmer.'},
-{t:'Zitat',h:1,z:'„Hallelujah! Holy sh…! Where’s the Tylenol?“',q:'Wer ruft das?',a:['Clark Griswold','Cousin Eddie','Harry, der Einbrecher','Mr. Bean'],x:'Clark – und zwar im Original von Chevy Chase gesprochen.'},
+{t:'Zitat (sinngemäss)',z:'„Behalt den Rest, du dreckiges Tier!“',q:'Aus welchem Film stammt dieses Zitat?',a:[K1,SB,MB,'Der Grinch'],x:'Kevin spielt den Satz aus einem alten Gangsterfilm ab, um den Pizzaboten zu erschrecken.'},
+{t:'Zitat (sinngemäss)',z:'„Das Klo war voll!“',q:'Wer sagt das – im Bademantel, am Gully stehend?',a:['Cousin Eddie','Clark Griswold','Onkel Lewis','Russ Griswold'],x:'Eddie entleert den Abwassertank seines Wohnmobils direkt in den Kanal.'},
+{t:'Zitat (sinngemäss)',z:'„Heb mir den Hals auf, Clark.“',q:'Wer möchte beim Festessen unbedingt den Hals haben?',a:['Cousin Eddie','Tante Bethany','Ellen Griswold','Opa Art'],x:'Der Truthahn ist danach allerdings so trocken, dass niemand viel davon hat.'},
+{t:'Zitat (sinngemäss)',z:'„Das ist mein Haus. Ich muss es verteidigen.“',q:'Aus welchem Film stammt dieser Satz?',a:[K1,K2,SB,MB],x:'Mit diesem Entschluss beginnt Kevins grosse Fallen-Bastelei.'},
+{t:'Zitat (sinngemäss)',z:'„Buzz, deine Freundin … Wuff!“',q:'In welchem Film fällt dieser Spruch?',a:[K1,K2,SB,MB],x:'Kevin findet das Foto von Buzz’ Freundin in dessen Zimmer.'},
+{t:'Zitat (sinngemäss)',h:1,z:'„Halleluja! Heilige Sch…! Wo sind die Kopfschmerztabletten?“',q:'Wer ruft das?',a:['Clark Griswold','Cousin Eddie','Harry, der Einbrecher','Mr. Bean'],x:'Ein typischer Clark-Ausbruch, wenn wieder einmal alles schiefgeht.'},
 {t:'Wissen',q:'Wohin fliegt Kevins Familie im ersten Film?',a:['Paris','Rom','London','Florida'],x:'Im zweiten Teil geht es nach Florida – nur Kevin landet in New York.'},
 {t:'Wissen',q:'In welchem berühmten New Yorker Hotel checkt Kevin ein?',a:['Plaza Hotel','Waldorf Astoria','Ritz-Carlton','Four Seasons'],x:'Bezahlt wird mit Papas Kreditkarte – sehr zum Misstrauen des Concierge.'},
 {t:'Wissen',q:'Welchen neuen Bandennamen geben sich die Einbrecher in New York?',a:['Die klebrigen Banditen','Die nassen Banditen','Die Weihnachtsdiebe','Die Plaza-Gangster'],x:'Im ersten Teil waren sie die „nassen Banditen“, weil sie überall das Wasser laufen liessen.'},
@@ -39,7 +39,31 @@ const Q=[
 {t:'Wissen',q:'Wie heisst Mr. Beans treuer Begleiter aus Stoff?',a:['Teddy','Bruno','Mister Fluffy','Bärli'],x:'Teddy wird nicht immer sanft behandelt.'},
 {t:'Wissen',q:'Welches Auto fährt Mr. Bean?',a:['Einen Mini','Einen VW Käfer','Einen Fiat 500','Einen Renault 4'],x:'Sein Erzfeind auf der Strasse ist ein hellblaues Dreirad-Auto.'},
 {t:'Szene',q:'Womit spielt Mr. Bean heimlich im Kaufhaus?',a:['Mit den Figuren einer Weihnachtskrippe','Mit einer Modelleisenbahn','Mit einem Schaukelpferd','Mit der Kasse'],x:'Seine Krippe bekommt dabei ziemlich ungewöhnlichen Besuch.'},
-{t:'Szene',q:'Welche Musikgruppe dirigiert Mr. Bean auf der Strasse?',a:['Eine Heilsarmee-Kapelle','Einen Kinderchor','Eine Polka-Band','Eine Dudelsack-Gruppe'],x:'Mit vollem Körpereinsatz – und ohne zu fragen.'}
+{t:'Szene',q:'Welche Musikgruppe dirigiert Mr. Bean auf der Strasse?',a:['Eine Heilsarmee-Kapelle','Einen Kinderchor','Eine Polka-Band','Eine Dudelsack-Gruppe'],x:'Mit vollem Körpereinsatz – und ohne zu fragen.'},
+// Rund um Weihnachten
+{t:'Weihnachten',q:'In welchem Land wurde «Stille Nacht, heilige Nacht» zum ersten Mal gesungen?',a:['Österreich','Deutschland','Schweiz','England'],x:'In Oberndorf bei Salzburg, an Heiligabend 1818.'},
+{t:'Weihnachten',h:1,q:'In welchem Jahr wurde «Stille Nacht, heilige Nacht» uraufgeführt?',a:['1818','1748','1871','1905'],x:'Der Text stammt von Joseph Mohr, die Melodie von Franz Xaver Gruber.'},
+{t:'Weihnachten',h:1,q:'Wer komponierte die Melodie von «Stille Nacht, heilige Nacht»?',a:['Franz Xaver Gruber','Wolfgang Amadeus Mozart','Johann Sebastian Bach','Joseph Haydn'],x:'Gruber war Lehrer und Organist, den Text schrieb der Hilfspfarrer Joseph Mohr.'},
+{t:'Weihnachten',q:'Wie heisst in der Schweiz der Begleiter des Samichlaus?',a:['Schmutzli','Knecht Ruprecht','Krampus','Hans Muff'],x:'Knecht Ruprecht, Krampus und Hans Muff sind seine Kollegen in Deutschland und Österreich.'},
+{t:'Weihnachten',q:'An welchem Tag kommt der Samichlaus?',a:['Am 6. Dezember','Am 1. Dezember','Am 13. Dezember','Am 24. Dezember'],x:'Der Tag des heiligen Nikolaus von Myra.'},
+{t:'Weihnachten',q:'Was isst man in der Schweiz traditionell um den Samichlaustag?',a:['Grittibänz','Fasnachtschüechli','Zopf mit Rosinen','Magenbrot'],x:'Das Männchen aus süssem Hefeteig mit Rosinenaugen.'},
+{t:'Weihnachten',q:'Aus welcher Stadt stammen die Tirggel, die harten Honig-Guetzli mit Bildern?',a:['Zürich','Basel','Bern','Luzern'],x:'Die Zürcher Tirggel gibt es seit Jahrhunderten.'},
+{t:'Weihnachten',q:'Wie viele Kerzen hat ein klassischer Adventskranz?',a:['4','3','5','24'],x:'Für jeden Adventssonntag eine.'},
+{t:'Weihnachten',q:'Welche drei Geschenke bringen die Weisen aus dem Morgenland?',a:['Gold, Weihrauch und Myrrhe','Gold, Silber und Edelsteine','Brot, Wein und Öl','Weihrauch, Zimt und Honig'],x:'So steht es im Matthäus-Evangelium.'},
+{t:'Weihnachten',q:'In welcher Stadt wurde Jesus laut Bibel geboren?',a:['Bethlehem','Nazareth','Jerusalem','Jericho'],x:'Aufgewachsen ist er dann in Nazareth.'},
+{t:'Weihnachten',q:'Wie viele Rentiere ziehen den Schlitten des Weihnachtsmanns – ohne Rudolph?',a:['8','6','10','12'],x:'Rudolph mit der roten Nase kam erst später als neuntes dazu.'},
+{t:'Weihnachten',q:'In welchem Land wohnt der Weihnachtsmann der Legende nach in Rovaniemi?',a:['Finnland','Norwegen','Schweden','Island'],x:'Rovaniemi liegt am nördlichen Polarkreis.'},
+{t:'Weihnachten',h:1,q:'Welche Stadt schenkt London jedes Jahr den grossen Weihnachtsbaum für den Trafalgar Square?',a:['Oslo','Kopenhagen','Stockholm','Helsinki'],x:'Ein Dank Norwegens für die Hilfe im Zweiten Weltkrieg, seit 1947.'},
+{t:'Weihnachten',q:'Für welche Firma malte Haddon Sundblom ab 1931 seinen berühmten Weihnachtsmann?',a:['Coca-Cola','Pepsi','Nestlé','Kellogg’s'],x:'Seine Bilder prägten das Aussehen des rundlichen, rot gekleideten Weihnachtsmanns.'},
+{t:'Weihnachten',q:'Wer schrieb «Eine Weihnachtsgeschichte» mit dem Geizhals Ebenezer Scrooge?',a:['Charles Dickens','Mark Twain','Oscar Wilde','Hans Christian Andersen'],x:'Erschienen 1843 – drei Geister zeigen Scrooge, was er falsch macht.'},
+{t:'Weihnachten',q:'Wer komponierte das Ballett «Der Nussknacker»?',a:['Pjotr Tschaikowsky','Johann Strauss','Ludwig van Beethoven','Sergei Prokofjew'],x:'Uraufgeführt 1892 in Sankt Petersburg.'},
+{t:'Weihnachten',q:'Welche Band sang 1984 «Last Christmas»?',a:['Wham!','Duran Duran','Queen','Spandau Ballet'],x:'Gesungen von George Michael.'},
+{t:'Weihnachten',q:'Wer singt «All I Want for Christmas Is You»?',a:['Mariah Carey','Whitney Houston','Céline Dion','Madonna'],x:'Erschienen 1994 und seither jedes Jahr wieder in den Hitparaden.'},
+{t:'Weihnachten',q:'Wer singt «Driving Home for Christmas»?',a:['Chris Rea','Chris de Burgh','Phil Collins','Rod Stewart'],x:'Die Idee kam ihm im Stau auf dem Heimweg.'},
+{t:'Weihnachten',q:'Welche Farbe hat der Grinch?',a:['Grün','Rot','Blau','Lila'],x:'Erfunden hat ihn der Kinderbuchautor Dr. Seuss.'},
+{t:'Weihnachten',q:'Aus welchem Land stammt der Weihnachtsstern, die rote Zimmerpflanze?',a:['Mexiko','Brasilien','Spanien','Indien'],x:'In seiner Heimat wächst er als mehrere Meter hoher Strauch.'},
+{t:'Weihnachten',q:'In welcher Sprache wünscht man sich «Feliz Navidad»?',a:['Spanisch','Italienisch','Französisch','Rätoromanisch'],x:'Auf Italienisch wäre es «Buon Natale».'},
+{t:'Weihnachten',q:'Wo entstand der Weihnachtsfilm-Klassiker «Drei Haselnüsse für Aschenbrödel»?',a:['In der Tschechoslowakei','In Österreich','In der Schweiz','In Frankreich'],x:'Eine tschechoslowakisch-deutsche Koproduktion von 1973 (mit der DDR).'}
 ];
 
 // Haus: Querschnitt in einem 1000 × 640 Raster
