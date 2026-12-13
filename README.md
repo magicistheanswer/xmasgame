@@ -4,7 +4,7 @@ Ein Weihnachts-Partyspiel für 1 bis 8 Personen. Jede Person spielt auf dem eige
 
 1. **Quiz:** Filmzitate und Szenen aus Weihnachtskomödien sowie Fragen rund um Weihnachten. Antworten auf dem Handy. Richtig gibt 10 Taler (schwere Fragen 20), dazu bis zu 5 Taler Tempobonus.
 2. **Haus bauen:** Mit den Talern kauft jede Person Fallen und stellt sie auf dem Handy in ihr **eigenes Haus**.
-3. **Einbruch:** Bruno und Ferdi brechen in jedes Haus ein, überall auf den gleichen geheimen Wegen. Punkte = Quiz-Taler + Schaden + Bonus (beide gefangen 40, einer 15).
+3. **Einbruch:** Bruno und Ferdi brechen in jedes Haus ein, überall auf den gleichen geheimen Wegen, und stopfen Wertsachen in ihre Säcke. Wer gefangen wird, lässt den Sack fallen. Auf dem Fernseher läuft das als 3D-Puppenhaus. Punkte = Quiz-Taler + Schaden + Wert der geretteten Sachen.
 
 ## Starten (lokal im WLAN)
 
@@ -40,7 +40,8 @@ Auf dem Fernseher in der Lobby unter «Eigene Familienfragen hinzufügen», eine
 | `server.js` | Node-Server: Räume, Regeln, Wertung, Simulation (WebSocket unter `/ws`) |
 | `shared/data.js` | Fragen, Zimmer, Routen, Fallen, Einbrecher, Regel-Konstanten |
 | `shared/sim.js` | Einbruch-Simulation (reine Funktion, liefert Ereignisliste) |
-| `shared/house.js` | Haus-SVG für Fernseher und Handy |
+| `shared/house.js` | Haus-SVG (2D) für Handy, Pause und als Rückfall ohne WebGL |
+| `public/house3d.js` | 3D-Puppenhaus für die Einbruch-Show (Three.js, lokal aus `node_modules` unter `/vendor/`) |
 | `public/tv.html`, `tv.js` | Fernseher-Ansicht (Host) |
 | `public/index.html`, `phone.js` | Handy-Ansicht |
 | `public/classic.html` | v1, ein Bildschirm, unverändert |

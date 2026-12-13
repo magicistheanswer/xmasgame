@@ -1,8 +1,9 @@
 // Handy: beitreten, Fragen beantworten, eigenes Haus mit Fallen bauen.
 (function(){
 const $=s=>document.querySelector(s);
-const {ROOMS,TRAPS,TRAP,WHERE,BURG,SLOT_LABEL,SLOT_COLOR,okIn}=G;
-const {house}=HOUSE;
+const {ROOMS,TRAPS,TRAP,WHERE,BURG,SLOT_LABEL,SLOT_COLOR,okIn,LOOT,LOOT_TOTAL}=G;
+const {house,ICON}=HOUSE;
+const ITEM=Object.fromEntries(Object.values(LOOT).flat().map(i=>[i.id,i]));
 const KEY='bescherung-player';
 
 let me={};try{me=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
@@ -93,7 +94,7 @@ function rankOf(){return S.players.filter(p=>p.money>S.me.money).length+1}
 function vPause(){
  return `<div class="center"><h2>Quiz vorbei!</h2>
   <p class="big">Du hast <span class="money">${S.me.money} Taler</span> gesammelt (Platz ${rankOf()} von ${S.players.length}).</p>
-  <p class="mut big" style="margin-top:18px">Gleich baust du damit dein eigenes Haus voller Fallen. Bruno und Ferdi brechen in jedes Haus ein, auf den gleichen Wegen.</p></div>`;
+  <p class="mut big" style="margin-top:18px">Gleich baust du damit dein eigenes Haus voller Fallen. Bruno und Ferdi brechen in jedes Haus ein, auf den gleichen Wegen, und stopfen alles in ihre Säcke, was sie finden.</p></div>`;
 }
 function vBuild(){
  const m=S.me,t=sel&&TRAP[sel];
@@ -116,6 +117,10 @@ function vBuild(){
   <section><h3 class="sec">Dein Haus (${m.traps.length} ${m.traps.length===1?'Falle':'Fallen'})</h3>
    ${m.traps.length?`<ul class="mine">${m.traps.map(x=>`<li>${dot(m.color)}<span><b>${esc(TRAP[x.type].n)}</b><br><span class="small mut">${esc(ROOMS[x.room].n)}</span></span><button type="button" class="ghost" data-act="sell" data-id="${x.id}">Weg (+${TRAP[x.type].p})</button></li>`).join('')}</ul>`:'<p class="mut">Noch leer.</p>'}
   </section>
+  <section><h3 class="sec">Deine Wertsachen (${LOOT_TOTAL} Punkte)</h3>
+   <p class="small mut" style="margin-bottom:8px">Wer ein Zimmer übersteht, steckt etwas in den Sack, im Wohnzimmer gleich zwei Dinge. Was weggetragen wird, kostet dich Punkte. Wird ein Einbrecher gefangen, lässt er den Sack fallen, und alles ist gerettet.</p>
+   <ul class="mine">${Object.entries(LOOT).map(([r,l])=>`<li><span><b>${esc(ROOMS[r].n)}</b><br><span class="small mut">${l.map(i=>`${ICON[i.id]} ${esc(i.n)} (${i.v})`).join(', ')}</span></span></li>`).join('')}</ul>
+  </section>
   <section><h3 class="sec">Die Einbrecher</h3>${BURG.map(b=>`<div class="burg" style="margin-bottom:8px"><h3>${b.full}</h3><p>${b.info}</p></div>`).join('')}</section>`;
 }
 function vHeist(){
@@ -129,14 +134,15 @@ function vResult(r,title){
  const c=r.caught.length;
  return `<div class="center"><h2>${title}</h2>
   <p class="verdict ${c===2?'ok':''}" style="font-family:'Lilita One',sans-serif;margin:10px 0">${c===2?'Beide gefangen!':c===1?'Einer gefangen':'Beide entkommen'}</p>
-  <p class="big">${r.dmg} Schaden${r.bonus?` + ${r.bonus} Bonus`:''}</p>
+  <p class="big">${r.dmg} Schaden · ${r.saved} von ${LOOT_TOTAL} gerettet</p>
+  ${r.stolen.length?`<p class="mut" style="margin-top:8px">Weg sind: ${r.stolen.map(id=>ICON[id]+' '+esc(ITEM[id].n)).join(', ')}</p>`:'<p class="mut" style="margin-top:8px">Nichts wurde gestohlen!</p>'}
   ${r.best?`<p class="mut" style="margin-top:8px">Beste Falle: ${esc(TRAP[r.best.type].n)} (${r.best.dmg})</p>`:''}</div>`;
 }
 function vEnd(){
  const rk=S.ranking,pos=rk.findIndex(x=>x.id===S.me.id),x=rk[pos];
  return `<div class="center"><p class="mut big">Du bist auf</p><h1>Platz ${pos+1}</h1>
   <h2 class="money" style="margin-top:8px">${x.total} Punkte</h2>
-  <p class="mut" style="margin-top:8px">${x.earned} Quiz · ${x.dmg} Schaden · ${x.bonus} Bonus</p>
+  <p class="mut" style="margin-top:8px">${x.earned} Quiz · ${x.dmg} Schaden · ${x.saved} gerettet</p>
   ${pos===0?'<p class="big" style="margin-top:18px">Du hast die grosse Bescherung gewonnen!</p>':`<p class="mut" style="margin-top:18px">Gewonnen hat ${esc(rk[0].name)} mit ${rk[0].total} Punkten.</p>`}</div>`;
 }
 

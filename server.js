@@ -21,7 +21,7 @@ function lanIp(){
 
 function serveFile(res,rel){
  const file=path.normalize(path.join(ROOT,rel));
- const ok=[path.join(ROOT,'public'),path.join(ROOT,'shared')].some(d=>file.startsWith(d+path.sep));
+ const ok=[path.join(ROOT,'public'),path.join(ROOT,'shared'),path.join(ROOT,'node_modules','three','build')].some(d=>file.startsWith(d+path.sep));
  if(!ok)return notFound(res);
  fs.readFile(file,(err,buf)=>{
   if(err)return notFound(res);
@@ -47,6 +47,7 @@ const server=http.createServer(async(req,res)=>{
  }
  if(ROUTES_HTTP[p])return serveFile(res,ROUTES_HTTP[p]);
  if(p.startsWith('/shared/'))return serveFile(res,p.slice(1));
+ if(p.startsWith('/vendor/'))return serveFile(res,path.join('node_modules','three','build',p.slice(8)));
  return serveFile(res,path.join('public',p));
 });
 
@@ -61,7 +62,7 @@ function createRoom(){
   players:[],pool:[],qi:0,q:null,timer:null,heist:null,nextPid:1,nextTrap:1,touched:Date.now(),sockets:new Set()};
  rooms.set(room.code,room);return room;
 }
-function resetPlayer(p){Object.assign(p,{money:G.START_MONEY,earned:G.START_MONEY,start:G.START_MONEY,dmg:0,bonus:0,traps:[],ready:false,answer:null,answerAt:0,gain:null,right:0})}
+function resetPlayer(p){Object.assign(p,{money:G.START_MONEY,earned:G.START_MONEY,start:G.START_MONEY,dmg:0,saved:0,traps:[],ready:false,answer:null,answerAt:0,gain:null,right:0})}
 
 // Aufräumen: Räume ohne Aktivität seit 12 Stunden
 setInterval(()=>{const lim=Date.now()-12*3600e3;for(const [c,r] of rooms)if(r.touched<lim&&!r.sockets.size){clearTimeout(r.timer);rooms.delete(c)}},3600e3).unref();
@@ -83,7 +84,7 @@ function questionView(room,forTv){
  return v;
 }
 function ranking(room){
- return room.players.map(p=>({id:p.id,name:p.name,color:p.color,earned:p.earned,dmg:p.dmg,bonus:p.bonus,total:p.earned+p.dmg+p.bonus}))
+ return room.players.map(p=>({id:p.id,name:p.name,color:p.color,earned:p.earned,dmg:p.dmg,saved:p.saved,total:p.earned+p.dmg+p.saved}))
   .sort((a,b)=>b.total-a.total);
 }
 function viewFor(room,ws){
@@ -101,7 +102,7 @@ function viewFor(room,ws){
   if(p){
    v.me={id:p.id,name:p.name,color:p.color,money:p.money,earned:p.earned,start:p.start,traps:p.traps,ready:p.ready,answer:p.answer,gain:p.gain};
    if(h){const idx=h.order.indexOf(p.id);v.me.houseIdx=idx;
-    if(idx>=0&&(h.cur>idx||room.phase==='end')){const r=h.results[idx];v.me.result={dmg:r.dmg,caught:r.caught,escaped:r.escaped,bonus:r.bonus,best:r.best}}}
+    if(idx>=0&&(h.cur>idx||room.phase==='end')){const r=h.results[idx];v.me.result={dmg:r.dmg,caught:r.caught,escaped:r.escaped,saved:r.saved,stolen:r.stolen,best:r.best}}}
   }
  }
  return v;
@@ -155,7 +156,7 @@ function maybeAllAnswered(room){
 // ---------- Bauen und Einbruch ----------
 function toBuild(room){
  clearTimeout(room.timer);
- room.players.forEach(p=>{p.start=p.money;p.traps=[];p.ready=false;p.dmg=0;p.bonus=0});
+ room.players.forEach(p=>{p.start=p.money;p.traps=[];p.ready=false;p.dmg=0;p.saved=0});
  room.heist=null;room.phase='build';broadcast(room);
 }
 function buy(room,p,type,roomId){
@@ -180,7 +181,7 @@ function startHeist(room){
  const results=order.map((pid,i)=>{
   const p=room.players.find(x=>x.id===pid);
   const r=SIM.simulateHouse(p.traps,routes,hp,seed+i*7919);
-  p.dmg=r.dmg;p.bonus=r.bonus;
+  p.dmg=r.dmg;p.saved=r.saved;
   return {pid,name:p.name,color:p.color,traps:p.traps,...r};
  });
  room.heist={routes,hp,order,results,cur:0};

@@ -136,7 +136,11 @@ async function main(){
   const sum=r.events.filter(e=>e.k==='hit').reduce((a,e)=>a+e.dmg,0);
   assert.strictEqual(sum,r.dmg);
   assert.strictEqual(r.caught.length+r.escaped.length,2);
-  assert.strictEqual(r.bonus,G.TEAM_BONUS[r.caught.length]);
+  const lootV=Object.fromEntries(Object.values(G.LOOT).flat().map(i=>[i.id,i.v]));
+  assert.strictEqual(r.saved,G.LOOT_TOTAL-r.stolen.reduce((a,id)=>a+lootV[id],0));
+  const grabbed=r.events.filter(e=>e.k==='grab').map(e=>e.item);
+  assert.strictEqual(new Set(grabbed).size,grabbed.length,'jede Wertsache nur einmal geklaut');
+  for(const e of r.events.filter(e=>e.k==='out'))for(const id of e.dropped)assert.ok(!r.stolen.includes(id),'fallengelassene Beute ist gerettet');
  }
  const order=hs.heist.order;
  // Reihenfolge: wenigstes Startgeld zuerst
@@ -152,12 +156,12 @@ async function main(){
  const es=await tv.until(s=>s.phase==='end');
  for(const x of es.ranking){
   const r=hs.heist.results.find(r=>r.pid===x.id);
-  assert.strictEqual(x.total,x.earned+r.dmg+r.bonus);
+  assert.strictEqual(x.total,x.earned+r.dmg+r.saved);
  }
  for(let i=1;i<es.ranking.length;i++)assert.ok(es.ranking[i-1].total>=es.ranking[i].total);
  assert.ok(es.heist.routes.bruno&&es.heist.routes.ferdi);
  console.log('✓ Einbruch: Schaden = Summe der Treffer, Spoiler-Schutz, Reihenfolge, Wertung');
- console.log('  '+es.ranking.map(x=>`${x.name} ${x.total} (${x.earned}+${x.dmg}+${x.bonus})`).join(' · '));
+ console.log('  '+es.ranking.map(x=>`${x.name} ${x.total} (${x.earned}+${x.dmg}+${x.saved})`).join(' · '));
 
  // Nochmal bauen
  tv.send({t:'retry'});

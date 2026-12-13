@@ -1,6 +1,7 @@
 // Haus-Querschnitt (SVG, 1000 × 640) für Fernseher und Handy. Braucht G aus data.js.
 (function(){
-const G=window.G,ROOMS=G.ROOMS,TRAP=G.TRAP,BURG=G.BURG;
+const G=window.G,ROOMS=G.ROOMS,TRAP=G.TRAP,BURG=G.BURG,LOOT=G.LOOT;
+const ICON={jacke:'🧥',silber:'🍴',velo:'🚲',schmuck:'💍',konsole:'🎮',geschenke1:'🎁',geschenke2:'🎁',tv:'📺'};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const STARS=Array.from({length:40},(_,i)=>[(i*137.5)%1000,((i*71)%200)+10,(i%3)*.6+.8]);
 function burglarSVG(id){
@@ -24,7 +25,7 @@ function house(o={}){
  const hl=o.hl||new Set(),full=o.full||new Set();
  const stars=STARS.map(s=>`<circle cx="${s[0]}" cy="${s[1]}" r="${s[2]}" fill="#fff" opacity=".8"/>`).join('');
  const fill={eingang:'#e9c79b',wohnzimmer:'#f6d6a1',kueche:'#d8e6d0',treppe:'#e2c9a2',kinder:'#f1c6cf',dach:'#b9946a',keller:'#8a7564',kellertreppe:'#9b8472'};
- let rooms='';
+ let rooms='',loot='';
  for(const [id,r] of Object.entries(ROOMS)){
   const [x,y,w,h]=r.b;
   const shape=r.poly?`<polygon points="${r.poly}"`:`<rect x="${x}" y="${y}" width="${w}" height="${h}"`;
@@ -34,6 +35,10 @@ function house(o={}){
   rooms+=`<g class="${cls}" data-room="${id}" ${hl.has(id)?'tabindex="0" role="button" aria-label="Falle in '+r.n+' stellen"':''}>${bg}`;
   rooms+=`<text x="${lx}" y="${ly}" font-family="Nunito,sans-serif" font-weight="900" font-size="19" fill="${fill[id]?'#3a1410':'#fff'}" ${fill[id]?'':'stroke="#120a24" stroke-width="4" paint-order="stroke"'}>${r.n}</text>`;
   rooms+=`${shape} class="ov"/></g>`;
+  if(o.loot!==false&&LOOT[id])LOOT[id].forEach((it,k)=>{
+   const gone=o.gone&&o.gone.has(it.id),px=lx+k*54,py=ly+8;
+   loot+=`<g data-loot="${it.id}" opacity="${gone?.25:1}"><rect x="${px}" y="${py}" width="50" height="22" rx="11" fill="#fff4d6" stroke="#8a5a10" stroke-width="2"/><text x="${px+25}" y="${py+16}" text-anchor="middle" font-family="Nunito,sans-serif" font-weight="900" font-size="14" fill="#5a3a08">${ICON[it.id]}${it.v}</text></g>`;
+  });
  }
  // Details pro Zimmer
  const det=`
@@ -94,8 +99,8 @@ function house(o={}){
  <rect x="640" y="110" width="44" height="100" fill="#7a2a22"/><rect x="634" y="104" width="56" height="14" fill="#f2f5fb"/>
  <polygon points="168,246 500,84 832,246" fill="#4a1a17"/>
  <path d="M168 246 L500 84 L832 246 L812 250 L500 104 L188 250Z" fill="#f2f5fb"/>
- ${rooms}<g pointer-events="none">${det}${fx}${pills}<g id="fx"></g>${toks}</g>
+ ${rooms}<g pointer-events="none">${det}${fx}${loot}${pills}<g id="fx"></g>${toks}</g>
  </svg>`;
 }
-window.HOUSE={house,burglarSVG};
+window.HOUSE={house,burglarSVG,ICON};
 })();

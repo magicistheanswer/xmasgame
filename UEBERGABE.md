@@ -41,14 +41,16 @@ Jede Person spielt auf dem eigenen Handy, der Fernseher zeigt alles live, und je
 
 ### Regeln v2
 - Nerven pro Haus: Anteil `fh` am **durchschnittlichen** Startgeld aller Häuser (Bruno 0.42, min. 35; Ferdi 0.30, min. 25). Damit ist es in allen Häusern gleich schwer.
-- Punkte = Quiz-Taler (inkl. 30 Startgeld) + Schaden im eigenen Haus + Bonus (beide gefangen 40, einer 15).
+- Punkte = Quiz-Taler (inkl. 30 Startgeld) + Schaden im eigenen Haus + Wert der geretteten Sachen (ersetzt seit dem 13.12. den früheren Bonus 40/15, Entscheid des Nutzers).
+- **Beute:** `LOOT` in `shared/data.js` legt Wertsachen pro Zimmer fest (zusammen 64 Punkte): Skijacke (Eingang), Silberbesteck (Küche), E-Bike (Keller), Grossmutters Schmuck (Dachboden), Spielkonsole (Kinderzimmer), 2× Geschenke und Fernseher (Wohnzimmer). Wer ein Zimmer übersteht, steckt eine Sache ein, im Wohnzimmer zwei (`GRAB`). Gefangene lassen den Sack fallen (alles gerettet), Entkommene nehmen die Beute mit.
+- **3D-Show:** Am Fernseher läuft der Einbruch als 3D-Puppenhaus (`public/house3d.js`, Three.js 0.187 aus `node_modules`, ausgeliefert unter `/vendor/`). Die Kamera folgt den Einbrechern, Säcke wachsen mit der Beute. Ohne WebGL fällt die Show automatisch aufs 2D-Haus zurück. Das Handy bleibt beim 2D-Plan (Entscheid des Nutzers: 3D nur am Fernseher).
 - Fallen lassen sich beim Bauen einzeln wieder verkaufen (volle Rückerstattung). Kauf/Verkauf setzt «Fertig» zurück.
 - Mitmachen geht bis zum Ende des Quiz (Spätzünder starten mit 30 Talern), danach nicht mehr. Max. 8 Personen.
 - «Nochmal bauen» gibt allen ihre Quiz-Taler zurück, neue Routen. «Neues Spiel» geht mit denselben Leuten zurück in die Lobby.
 
 ### Code-Überblick v2
 - `shared/data.js`: Daten aus v1 plus Regel-Konstanten (`START_MONEY`, `SPEED_BONUS`, `TEAM_BONUS`, `hpFor`). UMD, läuft in Node und im Browser (`window.G`).
-- `shared/sim.js`: `simulateHouse(traps, routes, hp, seed)` liefert `{events, dmg, caught, escaped, best, bonus}`. Ereignisse: `enter`, `hit`, `out`, `win`. Seeded Zufall (mulberry32).
+- `shared/sim.js`: `simulateHouse(traps, routes, hp, seed)` liefert `{events, dmg, caught, escaped, best, stolen, saved}`. Ereignisse: `enter`, `hit`, `grab`, `out` (mit `dropped`), `win` (mit `loot`). Seeded Zufall (mulberry32).
 - `shared/house.js`: `HOUSE.house({hl, full, traps, color, tokens})`, Pillen tragen `data-pill` (zum Ausgrauen verbrauchter Fallen).
 - `server.js`: statische Dateien, `/api/info` (LAN-IP für den QR-Code), `/api/qr?u=` (QR als SVG), WebSocket `/ws`. Räume mit 4-Buchstaben-Code im Speicher (kein Speichern auf Platte; ein Server-Neustart beendet laufende Spiele). Jede Verbindung bekommt eine eigene Sicht (`viewFor`): Die richtige Antwort ist vor der Auflösung nicht drin, fremde Häuser und Routen sehen Handys nicht, das eigene Ergebnis erst, wenn der Fernseher das Haus gezeigt hat.
 - Phasen: `lobby → question ⇄ reveal → pause → build → heist → end`. Der Fernseher steuert (`start`, `reveal`, `next`, `endquiz`, `build`, `heist`, `show`, `finish`, `retry`, `new`, `kick`, `settings`), die Handys senden `join`, `answer`, `buy`, `sell`, `ready`.
@@ -58,7 +60,7 @@ Jede Person spielt auf dem eigenen Handy, der Fernseher zeigt alles live, und je
 
 ### Noch offen / nächste Schritte
 - **Generalprobe mit echten Handys** im WLAN (Firewall-Freigabe unter Windows nötig).
-- **Balancing** nach der Probe: Quiz-Taler wiegen in der Wertung schwerer als der Schaden (der Schaden ist durch die Nerven gedeckelt). Stellschrauben: `fh` in `BURG`, `TEAM_BONUS`, `SPEED_BONUS`.
+- **Balancing** nach der Probe: Quiz-Taler wiegen in der Wertung schwerer als der Schaden (der Schaden ist durch die Nerven gedeckelt). Stellschrauben: `fh` in `BURG`, Werte in `LOOT`, `GRAB`, `SPEED_BONUS`.
 - Optional **hosten** (Render oder Fly.io, braucht WebSockets), falls nicht alle im selben WLAN sind. `PORT` wird aus der Umgebung gelesen.
 - Auf schmalen Handys sind die Fallen-Labels im Haus klein; die Zimmerknöpfe und die Liste «Dein Haus» gleichen das aus.
 

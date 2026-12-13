@@ -8,9 +8,12 @@
     "start": "node server.js",
     "test": "node test/flow.test.js"
   },
-  "engines": { "node": ">=18" },
+  "engines": {
+    "node": ">=18"
+  },
   "dependencies": {
     "qrcode": "^1.5.4",
+    "three": "^0.187.0",
     "ws": "^8.18.0"
   }
 }

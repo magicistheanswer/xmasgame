@@ -116,12 +116,23 @@ const okIn=(t,room)=>t.w.some(w=>w==='alle'||ROOMS[room].tags.includes(w));
 // Regeln der Handy-Version
 const START_MONEY=30;      // Startgeld
 const SPEED_BONUS=5;       // max. Tempobonus pro richtiger Antwort
-const TEAM_BONUS={2:40,1:15,0:0}; // Bonus pro Haus je nach Anzahl gefangener Einbrecher
+// Wertsachen pro Zimmer. Wer ein Zimmer übersteht, steckt etwas in den Sack (im Wohnzimmer zwei Dinge).
+// Gefangene Einbrecher lassen den Sack fallen: alles gerettet. Punkte gibt es für den Wert des Geretteten.
+const LOOT={
+ eingang:[{id:'jacke',n:'Skijacke',v:4}],
+ kueche:[{id:'silber',n:'Silberbesteck',v:6}],
+ keller:[{id:'velo',n:'E-Bike',v:8}],
+ dach:[{id:'schmuck',n:'Grossmutters Schmuck',v:8}],
+ kinder:[{id:'konsole',n:'Spielkonsole',v:6}],
+ wohnzimmer:[{id:'geschenke1',n:'Geschenke',v:12},{id:'geschenke2',n:'Geschenke',v:12},{id:'tv',n:'Fernseher',v:8}]
+};
+const GRAB={wohnzimmer:2};
+const LOOT_TOTAL=Object.values(LOOT).flat().reduce((a,i)=>a+i.v,0);
 const SLOT_LABEL=['A','B','C','D'];
 const SLOT_COLOR=['#e2323a','#3d6bd8','#2f9a5f','#e0a020'];
 // Nerven pro Haus: Anteil am durchschnittlichen Startgeld aller Häuser
 function hpFor(b,avgStart){return Math.max(b.minH,Math.round(avgStart*b.fh))}
 function qValue(q){return q.h?20:10}
 
-return {COLORS,Q,ROOMS,ROUTES,WHERE,TRAPS,TRAP,BURG,okIn,START_MONEY,SPEED_BONUS,TEAM_BONUS,SLOT_LABEL,SLOT_COLOR,hpFor,qValue};
+return {COLORS,Q,ROOMS,ROUTES,WHERE,TRAPS,TRAP,BURG,okIn,START_MONEY,SPEED_BONUS,LOOT,GRAB,LOOT_TOTAL,SLOT_LABEL,SLOT_COLOR,hpFor,qValue};
 });
