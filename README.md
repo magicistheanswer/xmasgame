@@ -20,6 +20,11 @@ npm start
 - Fragt Windows beim ersten Start nach der Firewall, «Private Netzwerke» erlauben, sonst kommen die Handys nicht durch.
 - Wer die Verbindung verliert oder die Seite neu lädt, ist automatisch wieder drin.
 
+## Ton und Effekte
+
+- «Ton an» auf dem Fernseher schaltet Musik und Geräusche ein (alles im Browser erzeugt, keine Audiodateien).
+- Ruckelt die 3D-Show, schaltet sie den Leuchteffekt selbst ab. Von Hand: `/tv?fx=aus` (aus) oder `/tv?fx=hoch` (immer an).
+
 ## Testmodus
 
 In der Lobby auf dem Fernseher unter «Testmodus»:

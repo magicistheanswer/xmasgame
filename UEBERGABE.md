@@ -58,6 +58,11 @@ Jede Person spielt auf dem eigenen Handy, der Fernseher zeigt alles live, und je
 - `public/phone.js`: Beitreten, Antwortknöpfe (A–D mit Farbe), Fallen-Shop mit Haus zum Antippen **und** Zimmerknöpfen (grössere Ziele als das SVG), Wake Lock gegen Standby.
 - `test/flow.test.js` (`npm test`): ganzer Durchlauf mit Fernseher + 3 simulierten Handys, inkl. Regelverstössen, Reconnect, Spoiler-Schutz und Wertung. Zusätzlich lief ein Browser-Durchlauf (Playwright mit Chrome, 1 TV + 3 Handys) ohne JS-Fehler.
 
+### Atmosphäre
+- **Klänge** (`public/sound.js`, `window.SFX`): alles im Browser erzeugt (Web Audio), keine Audiodateien. Pro Falle ein Start- und ein Aufprall-Klang (`TRAP_START`, `TRAP_HIT`), dazu Klänge für Schritte, Beute, Aufgeben, Entkommen, Antworten, Auflösung und eine Fanfare am Ende. Musik: «Jingle Bells» (Volkslied von 1857) als Spieluhr in Lobby, Pause, Bauphase und Schlussbild. Eingeschaltet wird alles über «Ton an» (Browser verlangen dafür einen Klick).
+- **Leuchteffekt:** Bloom (`UnrealBloomPass` aus `three/addons`, ausgeliefert unter `/vendor/addons/`). Misst das 3D-Haus in den Sekunden 1–4 unter 28 Bilder pro Sekunde, schaltet es Bloom ab und senkt die Auflösung für den Rest des Abends. Adresszusatz `?fx=aus` schaltet die Effekte ab, `?fx=hoch` lässt sie immer an (z. B. `/tv?fx=aus`).
+- **Kamerafahrt:** Vor jedem Haus schwenkt die Kamera von schräg oben links ums Haus nach vorne (`intro`, 3,4 s, bei «Überspringen» ausgelassen).
+
 ### Testmodus
 - Fernseher-Lobby, Bereich «Testmodus»: `testbots` fügt Bots hinzu (`p.bot`, kein Socket, gelten als online). Bots antworten nach 1,2 s bis 60 % der Fragezeit, etwa jedes zweite Mal richtig (`botsAnswer`), und kaufen beim Bauen zufällig Fallen, bis das Geld reicht (`botBuild`). `skipquiz` geht aus Lobby oder Quiz direkt zum Bauen und gibt allen 100–180 Taler.
 - `/galerie` (`public/galerie.html`): eigenständige Seite mit dem 3D-Haus, alle 16 Fallen per Knopf, Tempo (Zeitlupe/Normal/Schnell), Beute, Aufgeben, Entkommen, Zurücksetzen.

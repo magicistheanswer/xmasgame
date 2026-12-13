@@ -27,7 +27,7 @@ h3{margin:16px 0 8px}
 </style>
 </head>
 <body>
-<header><b>Fallen-Galerie</b><a href="/tv" style="color:var(--mut);font-weight:800">zurück zum Spiel</a></header>
+<header><b>Fallen-Galerie</b><button id="mute" class="ghost" type="button">Ton an</button><a href="/tv" style="color:var(--mut);font-weight:800">zurück zum Spiel</a></header>
 <main>
  <div class="gal">
   <section><div id="view"></div><p class="small mut" style="margin-top:8px">Testseite: Hier lassen sich alle Animationen einzeln abspielen. Das Spiel selbst ist davon nicht betroffen.</p></section>
@@ -47,7 +47,8 @@ h3{margin:16px 0 8px}
 </main>
 <script src="/shared/data.js"></script>
 <script src="/shared/house.js"></script>
-<script type="importmap">{"imports":{"three":"/vendor/three.module.js"}}</script>
+<script src="/sound.js"></script>
+<script type="importmap">{"imports":{"three":"/vendor/three.module.js","three/addons/":"/vendor/addons/"}}</script>
 <script type="module">
 import '/house3d.js';
 const {TRAPS,ROOMS,LOOT,okIn}=G;
@@ -76,17 +77,18 @@ document.addEventListener('click',e=>{
  if(seg){seg.parentElement.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===seg));if(seg.dataset.b)who=seg.dataset.b;if(seg.dataset.s)speed=+seg.dataset.s;return}
  const tb=e.target.closest('[data-trap]');
  if(tb)return run(async()=>{const t=LIST[+tb.dataset.trap-1];await ensure(t.room);msg(G.TRAP[t.type].x.replace('{b}',who==='bruno'?'Bruno':'Ferdi'));
-  const d=G.TRAP[t.type].d;await V.hit(who,t.id,d[0]+Math.floor(Math.random()*(d[1]-d[0]+1)),1800*speed)});
+  const d=G.TRAP[t.type].d;SFX.trapStart(t.type,speed);await V.hit(who,t.id,d[0]+Math.floor(Math.random()*(d[1]-d[0]+1)),1800*speed,()=>SFX.trapHit(t.type))});
  const a=e.target.closest('[data-act]');if(!a)return;
  const act=a.dataset.act;
  if(act==='reset')return run(async()=>reset());
  if(act==='grab')return run(async()=>{
   const room=cur[who];if(!room){msg('Zuerst eine Falle antippen, damit der Einbrecher in einem Zimmer steht.');return}
   const it=(LOOT[room]||[]).find(i=>!gone[i.id]);if(!it){msg(`Im Zimmer «${ROOMS[room].n}» gibt es nichts mehr zu holen.`);return}
-  gone[it.id]=true;msg(`${it.n} kommt in den Sack.`);await V.grab(who,it.id,800*speed)});
+  gone[it.id]=true;msg(`${it.n} kommt in den Sack.`);SFX.play('grab');await V.grab(who,it.id,800*speed)});
  if(act==='out'||act==='win')return run(async()=>{if(!alive[who]){msg('Der ist schon weg. «Haus zurücksetzen» holt ihn zurück.');return}
-  if(!cur[who])await ensure('wohnzimmer');alive[who]=false;cur[who]=null;await V[act](who,900*speed)});
+  if(!cur[who])await ensure('wohnzimmer');alive[who]=false;cur[who]=null;SFX.play(act==='out'?'ko':'escape');await V[act](who,900*speed)});
 });
+$('#mute').addEventListener('click',e=>{const v=!SFX.isOn();SFX.setOn(v);e.currentTarget.textContent=v?'Ton aus':'Ton an';if(v)SFX.play('join')});
 reset();
 </script>
 </body>
