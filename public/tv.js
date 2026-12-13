@@ -9,28 +9,9 @@ const KEY='bescherung-host';
 let S=null,rendered='',joinUrl='',cdTimer=null,SHOW=null;
 let host={};try{host=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
 
-// ---------- Ton ----------
-let actx=null,soundOn=false;
-function tone(f,d=.15,type='square',v=.06,slide=0){
- if(!soundOn)return;
- try{
-  actx=actx||new (window.AudioContext||window.webkitAudioContext)();
-  const o=actx.createOscillator(),g=actx.createGain(),t=actx.currentTime;
-  o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(slide,t+d);
-  g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);
-  o.connect(g).connect(actx.destination);o.start(t);o.stop(t+d+.02);
- }catch(e){}
-}
-const sfx={
- ok:()=>{tone(660,.12,'triangle',.08);setTimeout(()=>tone(990,.2,'triangle',.08),110)},
- tick:()=>tone(1200,.04,'square',.03),
- bonk:()=>tone(220,.22,'square',.07,70),
- step:()=>tone(140,.06,'triangle',.04),
- ko:()=>{[523,392,330,262].forEach((f,i)=>setTimeout(()=>tone(f,.18,'triangle',.07),i*140))},
- win:()=>{[523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,.2,'triangle',.08),i*130))},
- join:()=>tone(880,.08,'triangle',.06),
- grab:()=>{tone(520,.06,'triangle',.05);setTimeout(()=>tone(390,.1,'triangle',.05),70)}
-};
+// ---------- Ton (public/sound.js) ----------
+const sfx={ok:()=>SFX.play('reveal'),tick:()=>SFX.play('tick'),step:()=>SFX.play('step'),ko:()=>SFX.play('ko'),
+ win:()=>SFX.play('win'),join:()=>SFX.play('join'),grab:()=>SFX.play('grab'),escape:()=>SFX.play('escape'),answer:()=>SFX.play('answer')};
 
 // ---------- Verbindung ----------
 const net=NET(onMsg,()=>net.send({t:'host',code:host.code,token:host.token}),on=>{
@@ -44,6 +25,9 @@ function onMsg(m){
   const prev=S;S=m;
   if(prev&&S.players.length>prev.players.length)sfx.join();
   if(prev&&prev.phase==='question'&&S.phase==='reveal')sfx.ok();
+  if(prev&&S.phase==='question'&&prev.phase==='question'&&S.players.filter(p=>p.answered).length>prev.players.filter(p=>p.answered).length)sfx.answer();
+  if(prev&&prev.phase!=='end'&&S.phase==='end')setTimeout(()=>SFX.play('fanfare'),300);
+  SFX.music(['lobby','pause','build','end'].includes(S.phase));
   render();
  }
 }
@@ -235,9 +219,10 @@ function makeView(r){
  const wrap=$('#housewrap');
  const v3=window.HOUSE3D&&HOUSE3D.create(wrap,{traps:r.traps,color:r.color});
  if(v3)return{
+  intro:()=>v3.intro(D(3400)),
   start:(id,side)=>v3.start(id,side),
   enter:(id,room)=>v3.enter(id,room,D(900)),
-  hit:(id,e,cb)=>v3.hit(id,e.trap,e.dmg,D(1800),()=>{if(!fastNow())sfx.bonk();cb()}),
+  hit:(id,e,cb)=>{if(!fastNow())SFX.trapStart(e.type,D(1800)/1800);return v3.hit(id,e.trap,e.dmg,D(1800),()=>{if(!fastNow())SFX.trapHit(e.type);cb()})},
   grab:(id,e)=>v3.grab(id,e.item,D(800)),
   out:(id)=>v3.out(id,D(900)),
   win:(id)=>v3.win(id,D(900)),
@@ -247,9 +232,10 @@ function makeView(r){
  const used={};r.traps.forEach(t=>used[t.id]=TRAP[t.type].u);
  const off=id=>id==='bruno'?-28:28,side=id=>id==='bruno'?-80:1080;
  return{
+  intro:async()=>{},
   start:(id,s)=>moveTok(id,s<0?-80:1080,496),
   async enter(id,room){const R=ROOMS[room];moveTok(id,R.c[0]+off(id),R.c[1]);await sleep(900)},
-  async hit(id,e,cb){const R=ROOMS[e.room];if(!fastNow())sfx.bonk();cb();
+  async hit(id,e,cb){const R=ROOMS[e.room];if(!fastNow())SFX.trapHit(e.type);cb();
    if(--used[e.trap]<=0){const p=document.querySelector(`[data-pill="${e.trap}"]`);if(p)p.setAttribute('opacity','.35')}
    const g=$('#tok-'+id+' .body');if(g&&!fastNow()){g.classList.remove('hit');void g.getBBox();g.classList.add('hit')}
    pop(R.c[0]+off(id),R.c[1]-110,'−'+e.dmg,r.color);await sleep(1000)},
@@ -269,14 +255,15 @@ async function playHeist(){
   net.send({t:'show',i});
   if(!SHOW.skipAll){
    $('#app').innerHTML=`<div class="inter">${dot(r.color)}<h2>Haus ${i+1} von ${n}</h2><h1 style="margin-top:10px">${esc(r.name)}</h1><p class="lead" style="margin:14px auto">Mitternacht. Bruno und Ferdi schleichen mit leeren Säcken durch den Schnee …</p></div>`;
-   await sleep(2200);
+   await sleep(1700);
   }
   $('#app').innerHTML=vHouse(r,i,n);
   const view=makeView(r);SHOW.view=view;
   const bs={};BURG.forEach(b=>{bs[b.id]={hp:H.hp[b.id],max:H.hp[b.id],out:false,won:false,sack:[]};
    const r0=ROOMS[ROUTES[H.routes[b.id]].r[0]];view.start(b.id,r0.c[0]<500?-1:1);hpUI(b.id,bs[b.id])});
   logLine(`Mitternacht im Haus von ${esc(r.name)}. Alles still …`,true);
-  await sleep(1200);
+  await view.intro();
+  await sleep(600);
   for(const e of r.events){
    const b=BN[e.b],st=bs[e.b];
    if(e.k==='enter'){
@@ -300,6 +287,7 @@ async function playHeist(){
     await view.out(e.b);
    }else if(e.k==='win'){
     st.won=true;hpUI(e.b,st);
+    if(!fastNow())sfx.escape();
     logLine(st.sack.length?`${b.n} verschwindet mit vollem Sack: ${st.sack.map(id=>ICON[id]).join(' ')}`:`${b.n} verschwindet – mit leerem Sack.`,true);
     await view.win(e.b);
    }
@@ -365,7 +353,7 @@ document.addEventListener('click',e=>{
  else if(a==='skipall'&&SHOW){SHOW.skipAll=true;SHOW.skipHouse=true}
  else if(['reveal','next','endquiz','build','heist','retry','new'].includes(a))net.send({t:a});
 });
-$('#mute').addEventListener('click',e=>{soundOn=!soundOn;e.currentTarget.textContent=soundOn?'Ton aus':'Ton an';if(soundOn)sfx.ok()});
+$('#mute').addEventListener('click',e=>{const v=!SFX.isOn();SFX.setOn(v);e.currentTarget.textContent=v?'Ton aus':'Ton an';if(v)SFX.play('join')});
 $('#reset').addEventListener('click',()=>{
  if(!confirm('Neuen Raum eröffnen? Alle müssen dann neu beitreten.'))return;
  try{localStorage.removeItem(KEY)}catch(e){}

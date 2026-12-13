@@ -21,7 +21,7 @@ function lanIp(){
 
 function serveFile(res,rel){
  const file=path.normalize(path.join(ROOT,rel));
- const ok=[path.join(ROOT,'public'),path.join(ROOT,'shared'),path.join(ROOT,'node_modules','three','build')].some(d=>file.startsWith(d+path.sep));
+ const ok=[path.join(ROOT,'public'),path.join(ROOT,'shared'),path.join(ROOT,'node_modules','three','build'),path.join(ROOT,'node_modules','three','examples','jsm')].some(d=>file.startsWith(d+path.sep));
  if(!ok)return notFound(res);
  fs.readFile(file,(err,buf)=>{
   if(err)return notFound(res);
@@ -47,6 +47,7 @@ const server=http.createServer(async(req,res)=>{
  }
  if(ROUTES_HTTP[p])return serveFile(res,ROUTES_HTTP[p]);
  if(p.startsWith('/shared/'))return serveFile(res,p.slice(1));
+ if(p.startsWith('/vendor/addons/'))return serveFile(res,path.join('node_modules','three','examples','jsm',p.slice(15)));
  if(p.startsWith('/vendor/'))return serveFile(res,path.join('node_modules','three','build',p.slice(8)));
  return serveFile(res,path.join('public',p));
 });

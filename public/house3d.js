@@ -1,6 +1,14 @@
 // 3D-Puppenhaus für die Einbruch-Show am Fernseher (Three.js).
 // Gleiche Zimmer wie das 2D-Haus: 1 Pixel im 2D-Raster = 2 cm, die Vorderseite ist aufgeschnitten.
 import * as THREE from 'three';
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
+import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
+import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
+import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+// Wird der Rechner zu langsam, bleiben Leuchteffekt und hohe Auflösung für den Rest des Abends aus
+// Adresszusatz ?fx=aus schaltet die Effekte ab, ?fx=hoch lässt sie immer an
+const FX=new URLSearchParams(location.search).get('fx');
+let lowFx=FX==='aus';
 
 const G=window.G,ROOMS=G.ROOMS,TRAP=G.TRAP;
 const S=0.02,D=5,ZF=D/2;
@@ -209,7 +217,7 @@ function create(container,opts){
  let renderer;
  try{renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'})}catch(e){return null}
  if(!renderer.getContext())return null;
- renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
+ renderer.setPixelRatio(lowFx?1:Math.min(window.devicePixelRatio||1,1.5));
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
  renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
  container.style.position='relative';container.innerHTML='';
@@ -221,6 +229,13 @@ function create(container,opts){
  scene.background=new THREE.Color('#0d0820');scene.fog=new THREE.Fog('#0d0820',28,60);
  const camera=new THREE.PerspectiveCamera(38,16/10,.1,200);
  const root=new THREE.Group();scene.add(root);
+ // Leuchteffekt (Bloom): nur sehr helle Stellen leuchten nach (Lichterkette, Feuer, Stern, Bildschirme)
+ let composer=null,bloom=null;
+ if(!lowFx&&opts.bloom!==false){
+  try{composer=new EffectComposer(renderer);composer.addPass(new RenderPass(scene,camera));
+   bloom=new UnrealBloomPass(new THREE.Vector2(800,500),.6,.5,.92);composer.addPass(bloom);composer.addPass(new OutputPass())}
+  catch(e){composer=null}
+ }
 
  scene.add(new THREE.HemisphereLight(0x8a9cff,0x2a1a18,.55));
  const moon=new THREE.DirectionalLight(0xc6d4ff,1.1);moon.position.set(9,15,14);moon.castShadow=true;
@@ -272,8 +287,8 @@ function create(container,opts){
   camGoal.pos.set(x*.75,fy+2.9,12);camGoal.look.set(x*.95,fy+1.1,0);
  }
  focus(null);camera.position.copy(camGoal.pos);camLook.copy(camGoal.look);
- let shake=0,camRate=2.2,running=true,last=performance.now();
- function resize(){const w=container.clientWidth||800,h=Math.round(w*.62);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+ let shake=0,camRate=2.2,camManual=false,frames=0,checked=false,born=performance.now(),running=true,last=performance.now();
+ function resize(){const w=container.clientWidth||800,h=Math.round(w*.62);renderer.setSize(w,h,false);if(composer){composer.setPixelRatio(renderer.getPixelRatio());composer.setSize(w,h)}camera.aspect=w/h;camera.updateProjectionMatrix()}
  resize();window.addEventListener('resize',resize);
  function frame(now){
   if(!running)return;
@@ -282,12 +297,16 @@ function create(container,opts){
   for(const t of tweens){const k=Math.min(1,(now-t.t0)/t.ms);t.fn(k);if(k>=1){tweens.delete(t);t.res()}}
   const p=sg.attributes.position.array;for(let i=1;i<p.length;i+=3){p[i]-=dt*.7;if(p[i]<-2.5)p[i]=12}sg.attributes.position.needsUpdate=true;
   fireLights.forEach((l,i)=>l.intensity=3.5+Math.sin(now*.013+i)*.8+Math.random()*.6);
-  const a=1-Math.exp(-dt*camRate);camera.position.lerp(camGoal.pos,a);camLook.lerp(camGoal.look,a);
+  if(!camManual){const a=1-Math.exp(-dt*camRate);camera.position.lerp(camGoal.pos,a);camLook.lerp(camGoal.look,a)}
   const sx=shake>0?(Math.random()-.5)*shake:0,sy=shake>0?(Math.random()-.5)*shake:0;shake=Math.max(0,shake-dt*.8);
   camera.position.x+=sx;camera.position.y+=sy;
   camera.lookAt(camLook);
   for(const b of Object.values(burg)){const u=b.userData;if(!u.walking&&!u.anim){u.legs.forEach(l=>l.rotation.x*=.85);u.body.position.y*=.85}}
-  renderer.render(scene,camera);
+  if(composer)composer.render();else renderer.render(scene,camera);
+  // Tempo messen (Sekunde 1 bis 4): unter 28 Bildern pro Sekunde Effekte abschalten
+  const age=now-born;
+  if(age>1000&&age<4000)frames++;
+  else if(age>=4000&&!checked){checked=true;if(frames/3<28&&!lowFx&&FX!=='hoch'){lowFx=true;composer=null;renderer.setPixelRatio(1);resize();console.info('3D: Effekte reduziert ('+Math.round(frames/3)+' fps)')}}
   requestAnimationFrame(frame);
  }
  requestAnimationFrame(frame);
@@ -491,6 +510,17 @@ function create(container,opts){
  };
 
  return{
+  // Kamerafahrt zum Auftakt: von schräg oben links um das Haus herum nach vorne
+  async intro(ms){
+   if(ms<=0)return;
+   camManual=true;
+   const hidden=Object.values(burg).filter(b=>b.visible);hidden.forEach(b=>b.visible=false);
+   const lf=new THREE.Vector3(-1.2,4.2,0),lt=new THREE.Vector3(0,2.3,0);
+   await tween(ms,k=>{const e=ease(k),a=-1.05*(1-e),r=26-6.5*e,h=11-7.6*e;
+    camera.position.set(Math.sin(a)*r,h,Math.cos(a)*r);camLook.lerpVectors(lf,lt,e)});
+   focus(null);camera.position.copy(camGoal.pos);camLook.copy(camGoal.look);camManual=false;
+   hidden.forEach(b=>b.visible=true);
+  },
   start(id,side){burg[id].position.set(side<0?-12:12,0,1.2);burg[id].rotation.set(0,0,0);burg[id].visible=true;burg[id].userData.lootN=0;burg[id].userData.sack.scale.setScalar(.55)},
   focus,
   async enter(id,rid,ms){focus(rid);await walkTo(id,standPoint(id,rid),ms)},
