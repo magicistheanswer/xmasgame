@@ -16,7 +16,7 @@ Ein Weihnachts-Partyspiel für eine feste Runde von **6 Personen**, die jedes Ja
 
 ### Ablauf v1
 1. **Start:** 2 bis 8 Namen (Standard 6), Anzahl Fragen 10/15/20/alle, optional eigene Familienfragen (eine pro Zeile: `Frage ; richtig ; falsch ; falsch ; falsch`).
-2. **Akt 1, Quiz:** 35 Fragen (Zitat / Szene / Wissen), die Antworten werden pro Frage gemischt. Alle zeigen gleichzeitig 1–4 Finger, dann «Auflösen», dann tippt man an, wer richtig lag. Richtig gibt 10 Taler, schwere Fragen (`h:1`) 20. Startgeld 30 Taler.
+2. **Akt 1, Quiz:** inzwischen 58 Fragen (Zitat / Szene / Wissen / Weihnachten), die Antworten werden pro Frage gemischt. Alle zeigen gleichzeitig 1–4 Finger, dann «Auflösen», dann tippt man an, wer richtig lag. Richtig gibt 10 Taler, schwere Fragen (`h:1`) 20. Startgeld 30 Taler.
 3. **Akt 2, Shop:** Reihenfolge nach Talern (die meisten zuerst). 16 Fallen mit Preis, Schaden, Nutzungen (1 oder 2) und erlaubten Orten (`aussen`, `innen`, `tuer`, `treppe`, `alle`). Pro Zimmer haben 3 Fallen Platz, im Wohnzimmer 4. Die letzte Falle lässt sich zurücknehmen. Optional gibt es eine zweite Einkaufsrunde mit dem Restgeld.
 4. **Einbruch:** Jeder Einbrecher wählt geheim und gewichtet eine von 4 Routen (Haustür, Hintertür, Kellerfenster, Dach), alle enden im Wohnzimmer. Die Fallen lösen beim Betreten aus. «Kleister» macht alle folgenden Fallen im selben Zimmer 50 % stärker. Wer auf 0 Nerven fällt, gibt auf. Wer das Wohnzimmer überlebt, klaut Geschenke. Die Animation läuft schneller oder lässt sich überspringen.
 5. **Ende:** Punkte = Quiz-Taler + verursachter Schaden + Teambonus (40 bei 2 Gefangenen, 15 bei 1). Dazu die «Falle des Abends», die Routen werden aufgedeckt, und es gibt «Nochmal verteidigen».
@@ -69,5 +69,6 @@ Jede Person spielt auf dem eigenen Handy, der Fernseher zeigt alles live, und je
 
 ## Hinweise zur Zusammenarbeit
 - Sprache: Deutsch (Schweiz, «ss» statt «ß»).
-- Quiz-Fakten nur aufnehmen, wenn sie sicher stimmen. Zitate stehen bewusst im englischen Original, weil die deutschen Synchron-Wortlaute unsicher sind.
+- Quiz-Fakten nur aufnehmen, wenn sie sicher stimmen. Zitate stehen auf Deutsch und sind als «Zitat (sinngemäss)» markiert, weil der genaue Wortlaut der deutschen Synchronfassung nicht belegt ist (Wunsch des Nutzers: nur deutsche Zitate).
+- Fragenkatalog: `Q` in `shared/data.js` ist die Quelle. `public/classic.html` hat eine Kopie davon; bei Änderungen den Block `const Q=[ … ];` dorthin übernehmen.
 - Repository: https://github.com/magicistheanswer/xmasgame (Branch `main`).

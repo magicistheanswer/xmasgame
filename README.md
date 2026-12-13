@@ -2,7 +2,7 @@
 
 Ein Weihnachts-Partyspiel für 1 bis 8 Personen. Jede Person spielt auf dem eigenen Handy, der Fernseher zeigt Fragen, Antworten und die Einbruch-Show.
 
-1. **Quiz:** Filmzitate und Szenen aus Weihnachtskomödien. Antworten auf dem Handy. Richtig gibt 10 Taler (schwere Fragen 20), dazu bis zu 5 Taler Tempobonus.
+1. **Quiz:** Filmzitate und Szenen aus Weihnachtskomödien sowie Fragen rund um Weihnachten. Antworten auf dem Handy. Richtig gibt 10 Taler (schwere Fragen 20), dazu bis zu 5 Taler Tempobonus.
 2. **Haus bauen:** Mit den Talern kauft jede Person Fallen und stellt sie auf dem Handy in ihr **eigenes Haus**.
 3. **Einbruch:** Bruno und Ferdi brechen in jedes Haus ein, überall auf den gleichen geheimen Wegen. Punkte = Quiz-Taler + Schaden + Bonus (beide gefangen 40, einer 15).
 

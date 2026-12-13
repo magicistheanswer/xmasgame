@@ -73,7 +73,7 @@ function vLobby(){
  return `<section class="lobby">
   <div>
    <h1>Die grosse Bescherung</h1>
-   <p class="lead">Holt eure Handys raus! Erst kommt das Film-Quiz, dann baut jede Person ihr eigenes Haus voller Fallen. Bruno und Ferdi brechen überall ein, auf den gleichen Wegen. Wer sie am härtesten erwischt, gewinnt.</p>
+   <p class="lead">Holt eure Handys raus! Erst kommt das Quiz rund um Weihnachtsfilme und Weihnachten, dann baut jede Person ihr eigenes Haus voller Fallen. Bruno und Ferdi brechen überall ein, auf den gleichen Wegen. Wer sie am härtesten erwischt, gewinnt.</p>
    <div class="joinbox">
     ${joinUrl?`<img src="/api/qr?u=${encodeURIComponent(joinUrl)}" alt="QR-Code zum Beitreten">`:''}
     <div><p class="mut">QR-Code scannen oder aufrufen:</p>
