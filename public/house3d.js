@@ -241,11 +241,11 @@ function create(container,opts){
  const moon=new THREE.DirectionalLight(0xc6d4ff,1.1);moon.position.set(9,15,14);moon.castShadow=true;
  moon.shadow.mapSize.set(2048,2048);Object.assign(moon.shadow.camera,{left:-13,right:13,top:12,bottom:-5,near:1,far:50});moon.shadow.bias=-.0004;
  scene.add(moon);
- const fireLights=[];
+ const fireLights=[],roomLights=[];
  buildHouse(root);furnish(root,fireLights);
  for(const id of [...Object.keys(WALL),'dach']){
   const fy=id==='dach'?Y(240):floorY(id),ty=id==='dach'?Y(240)+2:topY(id);
-  const pl=new THREE.PointLight(0xffc98a,id==='keller'||id==='kellertreppe'?3:5,7,1.6);pl.position.set(id==='dach'?0:midX(id),ty-.35,.9);scene.add(pl);
+  const pl=new THREE.PointLight(0xffc98a,id==='keller'||id==='kellertreppe'?3:5,7,1.6);pl.position.set(id==='dach'?0:midX(id),ty-.35,.9);scene.add(pl);roomLights.push(pl);
  }
  // Mond und Sterne
  sph(scene,1.4,mat('#fff4d6',{e:'#fff4d6',ei:1.4}),13,13,-28).castShadow=false;
@@ -509,7 +509,82 @@ function create(container,opts){
   async generic(c){c.impact();await T(c,.5,k=>{c.u.body.rotation.z=Math.sin(k*Math.PI*6)*.3*(1-k)})}
  };
 
+ // ---------- Joker vom Handy ----------
+ async function closeUp(b,fn){
+  const home=b.position.clone(),pg=camGoal.pos.clone(),lg=camGoal.look.clone();
+  camRate=5.5;camGoal.pos.set(home.x,home.y+1.9,home.z+5.2);camGoal.look.set(home.x,home.y+.85,home.z);
+  b.userData.anim=true;
+  try{await fn(home)}catch(e){console.error(e)}
+  camGoal.pos.copy(pg);camGoal.look.copy(lg);camRate=2.2;b.userData.anim=false;
+ }
+ function makeDog(){
+  const g=new THREE.Group(),fur=mat('#8a5a32',{r:.9}),dark=mat('#3b2414',{r:.9});
+  box(g,.5,.24,.22,fur,0,.32,0);box(g,.24,.2,.2,fur,.32,.48,0);box(g,.12,.09,.12,dark,.47,.44,0);
+  for(const z of [-.08,.08]){box(g,.05,.12,.06,dark,.3,.6,z);sph(g,.025,mat('#111'),.44,.53,z*.7)}
+  for(const [x,z] of [[-.18,-.08],[-.18,.08],[.18,-.08],[.18,.08]])box(g,.07,.22,.07,fur,x,.11,z);
+  const tail=box(g,.2,.05,.05,fur,-.32,.42,0);tail.rotation.z=.7;g.userData.tail=tail;
+  const collar=box(g,.04,.06,.22,mat('#e2323a'),.22,.45,0);collar.castShadow=false;
+  return g;
+ }
+
  return{
+  // Licht an: alle Zimmer gleissend hell, die Einbrecher zucken zusammen
+  async lights(ms){
+   const base=roomLights.map(l=>({i:l.intensity,c:l.color.clone()})),white=new THREE.Color('#fff6e0');
+   focus(null);shake=.15;
+   const ex0=renderer.toneMappingExposure;
+   await tween(ms*.12,k=>{renderer.toneMappingExposure=ex0*(1+k*.4);roomLights.forEach((l,i)=>{l.intensity=base[i].i*(1+k*2.5);l.color.copy(base[i].c).lerp(white,k*.6)})});
+   await tween(ms*.5,()=>{});
+   await tween(ms*.38,k=>{renderer.toneMappingExposure=ex0*(1.4-k*.4);roomLights.forEach((l,i)=>{l.intensity=base[i].i*(3.5-k*2.5);l.color.copy(base[i].c).lerp(white,.6*(1-k))})});
+   renderer.toneMappingExposure=ex0;
+  },
+  // Treffer durch einen Joker: zusammenzucken und Schaden anzeigen
+  async jolt(id,dmg,ms){
+   const b=burg[id],u=b.userData;if(!b.visible)return;
+   flash(u,'#ffffff');if(ms>0){pop('−'+dmg,opts.color,b,2.1);stars(b,1200)}
+   const y0=b.position.y;
+   await tween(ms,k=>{b.position.y=y0+Math.sin(Math.PI*Math.min(1,k*2))*.45;u.body.rotation.z=Math.sin(k*Math.PI*6)*.25*(1-k)});
+   b.position.y=y0;u.body.rotation.z=0;
+  },
+  // Hund bellt: taucht neben dem Einbrecher auf, der springt erschrocken zurück
+  async dog(id,ms){
+   const b=burg[id],u=b.userData;if(ms<=0||!b.visible)return;
+   await closeUp(b,async home=>{
+    const d=makeDog(),dir=b.position.x<0?1:-1;root.add(d);
+    d.position.set(home.x+dir*1.8,home.y,home.z+.25);d.rotation.y=dir>0?Math.PI:0;
+    await tween(ms*.25,k=>{d.position.x=home.x+dir*(1.8-k*.9);d.position.y=home.y+Math.abs(Math.sin(k*Math.PI*3))*.08});
+    for(let j=0;j<2;j++){
+     pop('WAU!','#ffd34d',d,.9);
+     await tween(ms*.15,k=>{d.rotation.z=Math.sin(Math.PI*k)*.25*(dir>0?1:-1);d.userData.tail.rotation.y=Math.sin(k*30)*.8;u.body.rotation.x=-Math.sin(Math.PI*k)*.35;b.position.y=home.y+Math.sin(Math.PI*k)*.35})
+    }
+    await tween(ms*.3,k=>{b.position.x=home.x-dir*k*.5;d.userData.tail.rotation.y=Math.sin(k*40)*.8});
+    await tween(ms*.15,k=>{d.position.y=home.y-k*.6;d.scale.setScalar(1-k)});drop(d);
+    b.position.copy(home);u.body.rotation.set(0,0,0);
+   });
+  },
+  // Tür zuknallen: eine Tür schwingt dem Einbrecher an den Kopf
+  async door(id,ms){
+   const b=burg[id],u=b.userData;if(ms<=0||!b.visible)return;
+   await closeUp(b,async home=>{
+    const dir=b.position.x<0?1:-1,piv=temp(new THREE.Group());piv.position.set(home.x+dir*.95,home.y,home.z-.25);
+    const panel=box(piv,.07,1.9,.85,mat('#7a4a2c',{r:.7,unique:true,t:true}),0,.95,.42);
+    sph(piv,.05,mat('#f3b23a',{m:.8,r:.3}),dir*-.06,.95,.75);
+    for(const y of [.5,1.4])box(panel,.02,.5,.6,mat('#6a3e24',{r:.8}),-dir*.04,y-.95,0);
+    piv.rotation.y=dir*1.4;
+    await tween(ms*.25,()=>{});
+    await tween(ms*.18,k=>{piv.rotation.y=dir*1.4*(1-k*k)});
+    shake=.45;stars(b,1600);pop('RUMMS!','#ff9a9a',b,2.5);
+    await tween(ms*.4,k=>{u.body.rotation.x=-Math.sin(Math.PI*k)*.9;b.position.x=home.x-dir*Math.sin(Math.PI*k)*.4});
+    await tween(ms*.17,k=>{piv.rotation.y=dir*k*1.2;panel.material.opacity=1-k});drop(piv);
+    b.position.copy(home);u.body.rotation.set(0,0,0);
+   });
+  },
+  // Hund war schon da, aber es gibt kein Zimmer zum Zurückweichen: Einbrecher zögert
+  async hesitate(id,ms){
+   const b=burg[id],u=b.userData;if(!b.visible)return;
+   if(ms>0)pop('?!','#ffd34d',b,2.1);
+   await tween(ms,k=>{u.body.rotation.y=Math.sin(k*Math.PI*4)*.5});u.body.rotation.y=0;
+  },
   // Kamerafahrt zum Auftakt: von schräg oben links um das Haus herum nach vorne
   async intro(ms){
    if(ms<=0)return;

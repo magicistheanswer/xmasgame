@@ -94,7 +94,7 @@ function viewFor(room,ws){
  const h=room.heist;
  if(h){
   v.heist={routes:room.phase==='end'?h.routes:null,hp:h.hp,cur:h.cur,order:h.order};
-  if(tv){v.heist.routes=h.routes;v.heist.results=h.results}
+  if(tv){v.heist.routes=h.routes;v.heist.results=h.results;v.heist.houses=h.houses}
  }
  if(room.phase==='end')v.ranking=ranking(room);
  if(tv){v.settings=room.settings;v.qcount=G.Q.length}
@@ -103,7 +103,8 @@ function viewFor(room,ws){
   if(p){
    v.me={id:p.id,name:p.name,color:p.color,money:p.money,earned:p.earned,start:p.start,traps:p.traps,ready:p.ready,answer:p.answer,gain:p.gain};
    if(h){const idx=h.order.indexOf(p.id);v.me.houseIdx=idx;
-    if(idx>=0&&(h.cur>idx||room.phase==='end')){const r=h.results[idx];v.me.result={dmg:r.dmg,caught:r.caught,escaped:r.escaped,saved:r.saved,stolen:r.stolen,best:r.best}}}
+    if(idx>=0&&(h.cur>idx||room.phase==='end')&&h.results[idx]){const r=h.results[idx];v.me.result={dmg:r.dmg,caught:r.caught,escaped:r.escaped,saved:r.saved,stolen:r.stolen,best:r.best}}
+    else if(idx>=0&&idx===h.cur&&h.jokers[idx]){const s=h.sims[idx];v.me.jokers={...h.jokers[idx],live:!!(h.live[idx]&&s&&!s.done)}}}
   }
  }
  return v;
@@ -215,15 +216,57 @@ function startHeist(room){
  const hp={};G.BURG.forEach(b=>hp[b.id]=G.hpFor(b,avg));
  // Reihenfolge: wenigste Quiz-Taler zuerst, die Quiz-Sieger zum Schluss
  const order=room.players.slice().sort((a,b)=>a.start-b.start||a.id-b.id).map(p=>p.id);
- const seed=crypto.randomInt(2**31);
- const results=order.map((pid,i)=>{
-  const p=room.players.find(x=>x.id===pid);
-  const r=SIM.simulateHouse(p.traps,routes,hp,seed+i*7919);
-  p.dmg=r.dmg;p.saved=r.saved;
-  return {pid,name:p.name,color:p.color,traps:p.traps,...r};
- });
- room.heist={routes,hp,order,results,cur:0};
+ const houses=order.map(pid=>{const p=room.players.find(x=>x.id===pid);p.dmg=0;p.saved=0;return {pid,name:p.name,color:p.color,traps:p.traps}});
+ room.heist={routes,hp,order,houses,seed:crypto.randomInt(2**31),results:order.map(()=>null),sims:[],log:[],jokers:[],live:[],cur:0};
  room.phase='heist';broadcast(room);
+}
+// Jedes Haus läuft live: der Fernseher holt Schritt für Schritt ab, Joker vom Handy greifen sofort ein.
+// h.log[i] ist die Liste aller Ereignis-Pakete von Haus i (Schritte und Joker), damit der Fernseher nichts verpasst.
+function startHouse(h,i){
+ h.sims[i]=new SIM.HouseSim(h.houses[i].traps,h.routes,h.hp,h.seed+i*7919);
+ h.log[i]=[];h.jokers[i]={licht:true,hund:true,tuer:true};h.live[i]=false;h.results[i]=null;
+}
+function finishHouse(room,i){
+ const h=room.heist,r=h.sims[i].result();
+ h.results[i]={...h.houses[i],...r};
+ const p=room.players.find(x=>x.id===h.order[i]);if(p){p.dmg=r.dmg;p.saved=r.saved}
+}
+function completeHouse(room,i){
+ const h=room.heist;if(h.results[i])return;
+ if(!h.sims[i])startHouse(h,i);
+ const s=h.sims[i];while(!s.done)h.log[i].push(s.step());
+ finishHouse(room,i);
+}
+function pushEvents(room,i,ev){
+ const h=room.heist;h.log[i].push(ev);
+ if(h.sims[i].done&&!h.results[i]){finishHouse(room,i);const d=ev.find(e=>e.k==='done');if(d)d.result=h.results[i]}
+ for(const ws of room.sockets)if(ws.meta.role==='tv')send(ws,{t:'events',i,from:h.log[i].length-1,batches:[ev]});
+}
+function useJoker(room,i,kind,by){
+ const h=room.heist,s=h.sims[i],j=h.jokers[i];
+ if(!s||s.done||!h.live[i]||!j||!j[kind])return false;
+ const ev=s.joker(kind);if(!ev)return false;
+ j[kind]=false;ev[0].by=by;pushEvents(room,i,ev);return true;
+}
+function stepHouse(room,i,from){
+ const h=room.heist;
+ if(room.phase!=='heist'||i!==h.cur||!h.sims[i]||!Number.isInteger(from)||from<0)return;
+ const log=h.log[i];
+ if(from<log.length){
+  // Fernseher hinkt hinterher (Neuverbindung, doppelte Anfrage): fehlende Pakete nochmal schicken
+  for(const ws of room.sockets)if(ws.meta.role==='tv')send(ws,{t:'events',i,from,batches:log.slice(from)});
+  return;
+ }
+ const s=h.sims[i];if(s.done)return;
+ h.live[i]=true;
+ pushEvents(room,i,s.step());
+ // Testspieler setzen ihre Joker zufällig ein
+ const p=room.players.find(x=>x.id===h.order[i]);
+ if(p&&p.bot&&!s.done&&Math.random()<.3){
+  const left=Object.keys(h.jokers[i]).filter(k=>h.jokers[i][k]);
+  if(left.length)useJoker(room,i,left[crypto.randomInt(left.length)],p.name);
+ }
+ broadcast(room);
 }
 
 // ---------- Nachrichten ----------
@@ -291,10 +334,17 @@ function handle(ws,m){
     clearTimeout(room.timer);room.phase='pause';return broadcast(room);
    case 'build':if(room.phase==='pause')toBuild(room);return;
    case 'heist':return startHeist(room);
-   case 'show':
-    if(room.phase==='heist'&&Number.isInteger(m.i)&&m.i>room.heist.cur){room.heist.cur=Math.min(m.i,room.heist.order.length);broadcast(room)}
-    return;
-   case 'finish':if(room.phase==='heist'){room.heist.cur=room.heist.order.length;room.phase='end';broadcast(room)}return;
+   case 'show':{
+    // Fernseher beginnt mit Haus i (auch nach Neuladen): übersprungene Häuser fertig rechnen, Haus i frisch starten
+    const h=room.heist;
+    if(room.phase!=='heist'||!Number.isInteger(m.i)||m.i<h.cur||m.i>=h.order.length)return;
+    for(let j=0;j<m.i;j++)completeHouse(room,j);
+    h.cur=m.i;startHouse(h,m.i);return broadcast(room);}
+   case 'step':return stepHouse(room,m.i,m.from);
+   case 'finish':
+    if(room.phase!=='heist')return;
+    room.heist.order.forEach((_,j)=>completeHouse(room,j));
+    room.heist.cur=room.heist.order.length;room.phase='end';return broadcast(room);
    case 'retry':
     if(room.phase!=='end')return;
     room.players.forEach(p=>{p.money=p.start});toBuild(room);return;
@@ -311,6 +361,11 @@ function handle(ws,m){
   case 'buy':{const err=buy(room,p,m.type,m.room);if(err)send(ws,{t:'error',msg:err});return broadcast(room)}
   case 'sell':sell(room,p,m.id);return broadcast(room);
   case 'ready':if(room.phase==='build'){p.ready=!!m.v;broadcast(room)}return;
+  case 'joker':{
+   const h=room.heist;if(room.phase!=='heist'||!SIM.JOKERS[m.kind])return;
+   const i=h.order.indexOf(p.id);
+   if(i<0||i!==h.cur||!useJoker(room,i,m.kind,p.name))send(ws,{t:'error',msg:'Dieser Joker geht gerade nicht.'});
+   return broadcast(room);}
  }
 }
 

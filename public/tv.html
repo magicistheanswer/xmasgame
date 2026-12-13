@@ -59,6 +59,11 @@ summary{cursor:pointer;font-weight:800;min-height:44px;display:flex;align-items:
 .ov3d{position:absolute;inset:0;pointer-events:none;overflow:hidden;border-radius:18px}
 .pop3d{position:absolute;transform:translate(-50%,-50%);font:900 34px Nunito,sans-serif;-webkit-text-stroke:2px #2a0a10;paint-order:stroke fill;text-shadow:0 3px 0 #2a0a10;white-space:nowrap}
 @media (prefers-reduced-motion:no-preference){.pop3d{animation:up3d 1.3s ease-out forwards}}
+#housewrap{position:relative}
+.jbanner{position:absolute;left:50%;top:7%;transform:translateX(-50%);z-index:5;pointer-events:none;background:#ffd34d;color:#2a0a10;font:900 clamp(26px,3vw,44px) Nunito,sans-serif;padding:12px 28px;border-radius:18px;box-shadow:0 8px 30px rgba(0,0,0,.5),0 0 0 4px #2a0a10;white-space:nowrap}
+@media (prefers-reduced-motion:no-preference){.jbanner{animation:jb 2.6s ease-out forwards}.flash2d{animation:fl2d 1s ease-out}}
+@keyframes jb{0%{opacity:0;transform:translateX(-50%) scale(.6)}10%{opacity:1;transform:translateX(-50%) scale(1.08)}18%{transform:translateX(-50%) scale(1)}85%{opacity:1}100%{opacity:0}}
+@keyframes fl2d{0%{filter:brightness(1)}20%{filter:brightness(2.2)}100%{filter:brightness(1)}}
 @keyframes up3d{to{transform:translate(-50%,-140%);opacity:0}}
 .sack{font-size:22px;min-height:30px;letter-spacing:2px}
 .split.heist{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}

@@ -125,42 +125,93 @@ async function main(){
  await tv.until(s=>s.players.some(p=>p.name==='Beat'&&p.online));
  console.log('✓ Reconnect: Spieler per Token wiedergefunden, Haus erhalten');
 
- // Einbruch
+ // Einbruch: live, Schritt für Schritt
  tv.send({t:'heist'});
  const hs=await tv.until(s=>s.phase==='heist');
- assert.strictEqual(hs.heist.results.length,3);
+ assert.strictEqual(hs.heist.houses.length,3);
+ assert.ok(hs.heist.results.every(r=>r===null),'nichts vorberechnet');
  const ps=await P[0].until(s=>s.phase==='heist');
  assert.strictEqual(ps.heist.results,undefined,'Handys sehen fremde Ergebnisse nicht');
  assert.strictEqual(ps.heist.routes,null,'Handys sehen die Routen nicht');
- for(const r of hs.heist.results){
-  const sum=r.events.filter(e=>e.k==='hit').reduce((a,e)=>a+e.dmg,0);
-  assert.strictEqual(sum,r.dmg);
+ const order=hs.heist.order;
+ // Reihenfolge: wenigstes Startgeld zuerst
+ const byPid=id=>P.find(p=>p.state.me.id===id);
+ const st=order.map(id=>byPid(id).state.me.start);
+ for(let i=1;i<st.length;i++)assert.ok(st[i-1]<=st[i]);
+
+ // Haus i abspielen wie der Fernseher: Pakete holen, bis «done» kommt. onStep darf Joker drücken.
+ async function playHouse(T,i,onStep){
+  T.send({t:'show',i});
+  await T.until(s=>s.heist.cur===i);
+  const got=[];let n=0,nb=0;
+  while(!got.some(e=>e.k==='done')){
+   T.send({t:'step',i,from:nb});
+   const m=await T.next(m=>m.t==='events'&&m.i===i);
+   if(m.from<=nb){for(const ev of m.batches.slice(nb-m.from))got.push(...ev);nb=Math.max(nb,m.from+m.batches.length)}
+   if(onStep&&n++<40)await onStep(got);
+  }
+  // Joker-Pakete, die nach «done» noch unterwegs sind, gibt es nicht
+  return got;
+ }
+ function checkResult(r,events){
+  const sum=events.filter(e=>['hit','scare','door'].includes(e.k)).reduce((a,e)=>a+e.dmg,0);
+  assert.strictEqual(sum,r.dmg,'Schaden = Treffer + Joker');
   assert.strictEqual(r.caught.length+r.escaped.length,2);
   const lootV=Object.fromEntries(Object.values(G.LOOT).flat().map(i=>[i.id,i.v]));
   assert.strictEqual(r.saved,G.LOOT_TOTAL-r.stolen.reduce((a,id)=>a+lootV[id],0));
-  const grabbed=r.events.filter(e=>e.k==='grab').map(e=>e.item);
+  const grabbed=events.filter(e=>e.k==='grab').map(e=>e.item);
   assert.strictEqual(new Set(grabbed).size,grabbed.length,'jede Wertsache nur einmal geklaut');
-  for(const e of r.events.filter(e=>e.k==='out'))for(const id of e.dropped)assert.ok(!r.stolen.includes(id),'fallengelassene Beute ist gerettet');
+  for(const e of events.filter(e=>e.k==='out'))for(const id of e.dropped)assert.ok(!r.stolen.includes(id),'fallengelassene Beute ist gerettet');
  }
- const order=hs.heist.order;
- // Reihenfolge: wenigstes Startgeld zuerst
- const st=order.map(id=>hs.heist.results.find(r=>r.pid===id)).map(r=>P.find(p=>p.state.me.id===r.pid).state.me.start);
- for(let i=1;i<st.length;i++)assert.ok(st[i-1]<=st[i]);
- tv.send({t:'show',i:1});
- const firstPid=order[0];
- const fp=P.find(p=>p.state.me.id===firstPid);
- await fp.until(s=>s.me.result);
- const lastP=P.find(p=>p.state.me.id===order[2]);
- assert.ok(!lastP.state.me.result,'Ergebnis erst, wenn das Haus gezeigt wurde');
+
+ // Haus 1 mit Jokern vom Handy
+ const owner=byPid(order[0]),other=byPid(order[1]);
+ tv.send({t:'show',i:0});
+ await owner.until(s=>s.me.jokers&&s.me.jokers.licht&&!s.me.jokers.live);
+ owner.send({t:'joker',kind:'licht'});
+ assert.match((await owner.next(m=>m.t==='error')).msg,/Joker/,'vor dem ersten Schritt kein Joker');
+ const used=[];
+ const ev0=await playHouse(tv,0,async got=>{
+  if(got.some(e=>e.k==='done'))return;
+  const kind=['licht','hund','tuer'][used.length];if(!kind)return;
+  await owner.until(s=>s.me.jokers&&s.me.jokers.live);
+  owner.send({t:'joker',kind});used.push(kind);
+  await owner.until(s=>!s.me.jokers||s.me.jokers[kind]===false);
+  if(kind==='licht'){
+   other.send({t:'joker',kind:'tuer'});
+   assert.match((await other.next(m=>m.t==='error')).msg,/Joker/,'fremdes Haus: kein Joker');
+   owner.send({t:'joker',kind:'licht'});
+   assert.match((await owner.next(m=>m.t==='error')).msg,/Joker/,'jeder Joker nur einmal');
+  }
+ });
+ const jk=ev0.filter(e=>e.k==='joker');
+ assert.ok(jk.length>=1&&jk.every(e=>e.by===owner.state.me.name),'Joker kommen am Fernseher an');
+ assert.ok(ev0.some(e=>e.k==='scare'),'Licht an erschreckt');
+ const r0=(await tv.until(s=>s.heist.results[0])).heist.results[0];
+ checkResult(r0,ev0);
+ console.log(`✓ Live-Einbruch: Joker ${used.join(', ')} eingesetzt, Fremde und doppelte Joker abgelehnt`);
+
+ // Haus 2 normal, dann Haus 3 per «finish» vorspulen
+ const ev1=await playHouse(tv,1);
+ await owner.until(s=>s.me.result);
+ assert.ok(!byPid(order[2]).state.me.result,'Ergebnis erst, wenn das Haus gezeigt wurde');
+ checkResult((await tv.until(s=>s.heist.results[1])).heist.results[1],ev1);
+ // doppelte Anfrage: Fernseher bekommt fehlende Pakete nochmal statt neuer Schritte
+ tv.send({t:'show',i:2});await tv.until(s=>s.heist.cur===2);
+ tv.send({t:'step',i:2,from:0});const a1=await tv.next(m=>m.t==='events'&&m.i===2);
+ tv.send({t:'step',i:2,from:0});const a2=await tv.next(m=>m.t==='events'&&m.i===2);
+ assert.deepStrictEqual(a2.batches[0],a1.batches[0],'Wiederholung liefert dasselbe Paket');
  tv.send({t:'finish'});
  const es=await tv.until(s=>s.phase==='end');
+ assert.ok(es.heist.results.every(r=>r),'alle Häuser fertig gerechnet');
  for(const x of es.ranking){
-  const r=hs.heist.results.find(r=>r.pid===x.id);
+  const r=es.heist.results.find(r=>r.pid===x.id);
   assert.strictEqual(x.total,x.earned+r.dmg+r.saved);
  }
+ assert.strictEqual(es.heist.results[0].dmg,r0.dmg,'Joker-Schaden bleibt in der Wertung');
  for(let i=1;i<es.ranking.length;i++)assert.ok(es.ranking[i-1].total>=es.ranking[i].total);
  assert.ok(es.heist.routes.bruno&&es.heist.routes.ferdi);
- console.log('✓ Einbruch: Schaden = Summe der Treffer, Spoiler-Schutz, Reihenfolge, Wertung');
+ console.log('✓ Einbruch: Schaden = Treffer + Joker, Spoiler-Schutz, Reihenfolge, Wertung');
  console.log('  '+es.ranking.map(x=>`${x.name} ${x.total} (${x.earned}+${x.dmg}+${x.saved})`).join(' · '));
 
  // Nochmal bauen
@@ -200,8 +251,10 @@ async function main(){
  assert.ok(b3.players.every(p=>p.nTraps>0&&p.money<10),'Bots haben ihr Geld verbaut');
  tv3.send({t:'heist'});
  const h3=await tv3.until(s=>s.phase==='heist');
- assert.strictEqual(h3.heist.results.length,3);
- console.log('✓ Testmodus: Bots antworten und bauen selbst, Quiz überspringen');
+ assert.strictEqual(h3.heist.houses.length,3);
+ let botJ=0;
+ for(let i=0;i<3;i++){const ev=await playHouse(tv3,i);botJ+=ev.filter(e=>e.k==='joker').length;checkResult((await tv3.until(s=>s.heist.results[i])).heist.results[i],ev)}
+ console.log(`✓ Testmodus: Bots antworten, bauen und setzen Joker (${botJ}) selbst, Quiz überspringen`);
 
  console.log('\nAlle Tests bestanden.');
 }

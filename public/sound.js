@@ -46,6 +46,12 @@ window.SFX=(function(){
   win:()=>{[523,659,784,1047,784,1047].forEach((f,i)=>tone({f,t:i*.12,d:.35,v:.13,type:'triangle'}))},
   fanfare:()=>{[[523,0],[659,.15],[784,.3],[1047,.45],[784,.75],[1047,.9]].forEach(([f,t])=>{tone({f,t,d:.5,v:.12,type:'sawtooth'});tone({f:f/2,t,d:.5,v:.08,type:'triangle'})})},
   whoosh:()=>noise({d:.45,v:.2,type:'bandpass',f:300,f2:2400,q:.9,a:.15}),
+  // Joker vom Handy
+  joker:()=>{[659,880,1175].forEach((f,i)=>tone({f,t:i*.06,d:.22,v:.12,type:'square'}))},
+  lightswitch:()=>{noise({d:.03,v:.35,type:'highpass',f:3000,q:.5});tone({f:2200,d:.03,v:.12,type:'square'});tone({f:110,t:.04,d:.9,v:.05,type:'sawtooth',a:.2})},
+  bark:(t=0)=>{[0,.32].forEach(o=>{tone({f:520,f2:260,t:t+o,d:.16,v:.22,type:'sawtooth'});noise({t:t+o,d:.14,v:.2,type:'bandpass',f:900,q:2})})},
+  slam:(t=0)=>{noise({t,d:.35,v:.5,type:'lowpass',f:700,f2:80,q:.8});tone({f:90,f2:45,t,d:.3,v:.35,type:'sine'});noise({t:t+.02,d:.12,v:.2,type:'bandpass',f:2400,q:3})},
+  gasp:(t=0)=>{noise({t,d:.35,v:.16,type:'bandpass',f:1200,f2:2600,q:1.5,a:.05});tone({f:700,f2:1100,t,d:.25,v:.06,type:'triangle'})},
   // Bausteine für Fallen
   thud:(t=0,v=.5)=>{tone({f:140,f2:45,t,d:.3,v,type:'sine'});noise({t,d:.15,v:v*.5,type:'lowpass',f:400})},
   shatter:(t=0)=>{noise({t,d:.5,v:.35,type:'highpass',f:3500,q:.5});for(let i=0;i<9;i++)tone({f:2500+Math.random()*3500,t:t+Math.random()*.4,d:.15,v:.05,type:'sine'})},
