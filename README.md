@@ -1,16 +1,46 @@
 # Die grosse Bescherung
 
-Ein Weihnachts-Partyspiel für 2 bis 8 Personen an einem Bildschirm.
+Ein Weihnachts-Partyspiel für 1 bis 8 Personen. Jede Person spielt auf dem eigenen Handy, der Fernseher zeigt Fragen, Antworten und die Einbruch-Show.
 
-1. **Quiz:** Filmzitate und Szenen aus Weihnachtskomödien. Alle zeigen gleichzeitig 1–4 Finger, richtige Antworten bringen Taler.
-2. **Fallen kaufen:** Reihum kauft jede Person mit ihren Talern Fallen und stellt sie im Haus auf.
-3. **Einbruch:** Zwei Einbrecher schleichen auf geheimen Wegen zum Weihnachtsbaum. Wessen Fallen treffen am meisten?
+1. **Quiz:** Filmzitate und Szenen aus Weihnachtskomödien. Antworten auf dem Handy. Richtig gibt 10 Taler (schwere Fragen 20), dazu bis zu 5 Taler Tempobonus.
+2. **Haus bauen:** Mit den Talern kauft jede Person Fallen und stellt sie auf dem Handy in ihr **eigenes Haus**.
+3. **Einbruch:** Bruno und Ferdi brechen in jedes Haus ein, überall auf den gleichen geheimen Wegen. Punkte = Quiz-Taler + Schaden + Bonus (beide gefangen 40, einer 15).
 
-## Lokal starten
+## Starten (lokal im WLAN)
 
-`index.html` per Doppelklick im Browser öffnen. Zum Bearbeiten in VS Code eignet sich die Erweiterung «Live Server».
+Voraussetzung: [Node.js](https://nodejs.org) ab Version 18.
+
+```
+npm install
+npm start
+```
+
+- **Fernseher/Laptop:** `http://localhost:3000/tv` öffnen (Vollbild mit F11).
+- **Handys:** QR-Code auf dem Fernseher scannen. Die Handys müssen im **gleichen WLAN** sein wie der Laptop.
+- Fragt Windows beim ersten Start nach der Firewall, «Private Netzwerke» erlauben, sonst kommen die Handys nicht durch.
+- Wer die Verbindung verliert oder die Seite neu lädt, ist automatisch wieder drin.
+
+## Klassische Version (ein Bildschirm, ohne Handys)
+
+`public/classic.html` per Doppelklick öffnen oder bei laufendem Server `http://localhost:3000/classic`. Dort zeigen alle die Antwort mit 1–4 Fingern.
 
 ## Eigene Fragen
 
-Im Startbildschirm unter «Eigene Familienfragen hinzufügen», eine Frage pro Zeile:
+Auf dem Fernseher in der Lobby unter «Eigene Familienfragen hinzufügen», eine Frage pro Zeile:
 `Frage ; richtige Antwort ; falsch ; falsch ; falsch`
+
+## Test
+
+`npm test` spielt mit einem simulierten Fernseher und drei Handys ein ganzes Spiel durch.
+
+## Aufbau
+
+| Datei | Inhalt |
+|---|---|
+| `server.js` | Node-Server: Räume, Regeln, Wertung, Simulation (WebSocket unter `/ws`) |
+| `shared/data.js` | Fragen, Zimmer, Routen, Fallen, Einbrecher, Regel-Konstanten |
+| `shared/sim.js` | Einbruch-Simulation (reine Funktion, liefert Ereignisliste) |
+| `shared/house.js` | Haus-SVG für Fernseher und Handy |
+| `public/tv.html`, `tv.js` | Fernseher-Ansicht (Host) |
+| `public/index.html`, `phone.js` | Handy-Ansicht |
+| `public/classic.html` | v1, ein Bildschirm, unverändert |

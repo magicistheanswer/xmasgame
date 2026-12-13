@@ -1,6 +1,6 @@
 # Übergabe: «Die grosse Bescherung»
 
-Stand: 13.12.2026. Entstanden in einer Claude-Code-Cloud-Sitzung, weiter geht es lokal in VS Code.
+Stand: 13.12.2026. v1 entstand in einer Claude-Code-Cloud-Sitzung, v2 (Handy-Version) lokal in VS Code.
 
 ## Worum es geht
 
@@ -8,9 +8,9 @@ Ein Weihnachts-Partyspiel für eine feste Runde von **6 Personen**, die jedes Ja
 
 **Wichtig:** Die Filme dienen nur als Inspiration und Quiz-Thema. Figuren, Namen und Look der Filme werden nicht nachgebaut. Die Einbrecher (Bruno Brecheisen und Ferdi Fingerling), das Haus und die Fallen sind eigene Erfindungen.
 
-## Was es schon gibt (v1, fertig und getestet)
+## v1: Ein-Bildschirm-Version (fertig und getestet)
 
-- `index.html`: das ganze Spiel in einer Datei (HTML, CSS und JS inline, keine Abhängigkeiten ausser Google Fonts). Gespielt wird **an einem Bildschirm** (Laptop am Fernseher).
+- `public/classic.html` (früher `index.html`): das ganze Spiel in einer Datei (HTML, CSS und JS inline, keine Abhängigkeiten ausser Google Fonts). Gespielt wird **an einem Bildschirm** (Laptop am Fernseher).
 - Online als privates Claude-Artefakt: https://claude.ai/artifact/XvcLy2u7ncjjzk2isfZ8fQ (nur der Besitzer sieht es, bis er es teilt).
 - Ein automatisierter Playwright-Durchlauf (Quiz → Shop → Einbruch → Ende) lief ohne JS-Fehler.
 
@@ -21,7 +21,7 @@ Ein Weihnachts-Partyspiel für eine feste Runde von **6 Personen**, die jedes Ja
 4. **Einbruch:** Jeder Einbrecher wählt geheim und gewichtet eine von 4 Routen (Haustür, Hintertür, Kellerfenster, Dach), alle enden im Wohnzimmer. Die Fallen lösen beim Betreten aus. «Kleister» macht alle folgenden Fallen im selben Zimmer 50 % stärker. Wer auf 0 Nerven fällt, gibt auf. Wer das Wohnzimmer überlebt, klaut Geschenke. Die Animation läuft schneller oder lässt sich überspringen.
 5. **Ende:** Punkte = Quiz-Taler + verursachter Schaden + Teambonus (40 bei 2 Gefangenen, 15 bei 1). Dazu die «Falle des Abends», die Routen werden aufgedeckt, und es gibt «Nochmal verteidigen».
 
-### Code-Überblick (`index.html`)
+### Code-Überblick v1 (`public/classic.html`)
 - Daten oben im Script: `Q` (Fragen, `a[0]` ist immer richtig), `ROOMS` (Zimmer mit Box `b`, Mittelpunkt `c`, Tags, Kapazität), `ROUTES`, `TRAPS`, `BURG` (Einbrecher, Nerven = Anteil `f` an allen Talern).
 - `house(opts)` zeichnet das SVG-Haus (Querschnitt 1000×640). Die Deko liegt in einer Gruppe mit `pointer-events="none"`, damit Klicks auf Zimmer ankommen.
 - Bildschirme `vSetup`, `vQuiz`, `vPause`, `vShop`, `vHeist`, `vEnd`. `render()` tauscht `#app` aus. Klicks laufen über delegierte `data-act`.
@@ -29,26 +29,38 @@ Ein Weihnachts-Partyspiel für eine feste Runde von **6 Personen**, die jedes Ja
 - Zustand `S` ist reines JSON. Auf claude.ai wird er über `window.claude.hot` gesichert, die Namen landen in `localStorage`.
 - Bekannte Kleinigkeit: Auf schmalen Handys sind die Fallen-Labels im Haus klein (SVG skaliert).
 
-## Was als Nächstes kommen soll: die Handy-Version (v2)
+## Handy-Version (v2, gebaut am 13.12.2026)
 
-Wunsch: **Jeder spielt auf dem eigenen Smartphone**, auf dem Fernseher sieht man die Antworten live, und **jeder gestaltet sein eigenes Haus mit Fallen**.
+Jede Person spielt auf dem eigenen Handy, der Fernseher zeigt alles live, und jede Person baut **ihr eigenes Haus**. Architektur wie geplant («Kahoot-Prinzip», Weg B): kleiner Node-Server mit `ws` und `qrcode`, der Server ist die Autorität. Kein Login, Beitritt per QR-Code, Reconnect per Token in `localStorage`.
 
-### Empfohlene Architektur (Weg B, «Kahoot-Prinzip»)
-- **Kleiner Node-Server** (z. B. Express + Socket.IO oder `ws`), der den Spielzustand hält. Der Server ist die Autorität: Punkte, Geld und Simulation werden dort berechnet.
-- **Zwei Ansichten:**
-  - 📺 `/tv` (Host): Raumcode und QR-Code, Lobby, Frage mit Countdown, Häkchen «hat geantwortet», Auflösung, Rangliste, Einbruch-Show. Steuert die Phasen.
-  - 📱 `/` (Handy): Raumcode und Name eingeben, Antwortknöpfe, eigener Fallen-Shop, eigenes Haus bauen.
-- **Ohne Login:** Beitreten per QR-Code. Bei einem Reconnect findet ein Token in `localStorage` den Spieler wieder.
-- **Zuerst lokal im WLAN testen** (`npm start`, Handys rufen `http://<Laptop-IP>:3000` auf), danach gratis hosten (z. B. Render oder Fly.io, braucht WebSockets).
-- Möglichst viel aus v1 wiederverwenden: Fragen, Fallen, Zimmer, Routen, das Haus-SVG und die Simulationslogik in gemeinsame Module auslagern.
+### Entscheidungen (vom Nutzer bestätigt)
+1. **Eigenes Haus** pro Person. Die Einbrecher besuchen alle Häuser nacheinander (wenigste Quiz-Taler zuerst, Quiz-Sieger zum Schluss).
+2. **Quiz-Wertung mit Tempobonus:** richtig 10 Taler (schwer 20) + bis zu 5 Taler, je schneller. Früh auflösen, sobald alle (online) geantwortet haben.
+3. **Gleiche Routen für alle Häuser** (fairer Vergleich), erst am Ende auf den Handys aufgedeckt.
+4. **v1 bleibt** als Offline-Modus: `public/classic.html` (Doppelklick) bzw. `/classic`.
 
-Verworfen bzw. zurückgestellt (Weg A): die Live-Funktionen der Claude-Artefakte («room» und «db»). Sie würden verlangen, dass alle Handys bei claude.ai angemeldet und zum Artefakt eingeladen sind, was für einen Familienabend unpraktisch ist.
+### Regeln v2
+- Nerven pro Haus: Anteil `fh` am **durchschnittlichen** Startgeld aller Häuser (Bruno 0.42, min. 35; Ferdi 0.30, min. 25). Damit ist es in allen Häusern gleich schwer.
+- Punkte = Quiz-Taler (inkl. 30 Startgeld) + Schaden im eigenen Haus + Bonus (beide gefangen 40, einer 15).
+- Fallen lassen sich beim Bauen einzeln wieder verkaufen (volle Rückerstattung). Kauf/Verkauf setzt «Fertig» zurück.
+- Mitmachen geht bis zum Ende des Quiz (Spätzünder starten mit 30 Talern), danach nicht mehr. Max. 8 Personen.
+- «Nochmal bauen» gibt allen ihre Quiz-Taler zurück, neue Routen. «Neues Spiel» geht mit denselben Leuten zurück in die Lobby.
 
-### Offene Entscheidungen (vor dem Bauen klären)
-1. **Hausmodus:** Jeder verteidigt **sein eigenes Haus** (Einbrecher besuchen alle Häuser nacheinander, wer am meisten Schaden macht oder die Einbrecher stoppt, gewinnt)? Oder **ein gemeinsames Haus**, zu dem jeder Fallen beisteuert? Wunsch des Nutzers war «jeder sein eigenes Haus», das ist aber noch nicht bestätigt.
-2. **Quiz-Wertung auf dem Handy:** nur richtig oder falsch, oder Zusatzpunkte für Tempo?
-3. **Gleiche Routen für alle Häuser** (fairer Vergleich) oder zufällig pro Haus?
-4. Sollen die bisherigen Ein-Bildschirm-Regeln (Finger zeigen) als Offline-Modus erhalten bleiben?
+### Code-Überblick v2
+- `shared/data.js`: Daten aus v1 plus Regel-Konstanten (`START_MONEY`, `SPEED_BONUS`, `TEAM_BONUS`, `hpFor`). UMD, läuft in Node und im Browser (`window.G`).
+- `shared/sim.js`: `simulateHouse(traps, routes, hp, seed)` liefert `{events, dmg, caught, escaped, best, bonus}`. Ereignisse: `enter`, `hit`, `out`, `win`. Seeded Zufall (mulberry32).
+- `shared/house.js`: `HOUSE.house({hl, full, traps, color, tokens})`, Pillen tragen `data-pill` (zum Ausgrauen verbrauchter Fallen).
+- `server.js`: statische Dateien, `/api/info` (LAN-IP für den QR-Code), `/api/qr?u=` (QR als SVG), WebSocket `/ws`. Räume mit 4-Buchstaben-Code im Speicher (kein Speichern auf Platte; ein Server-Neustart beendet laufende Spiele). Jede Verbindung bekommt eine eigene Sicht (`viewFor`): Die richtige Antwort ist vor der Auflösung nicht drin, fremde Häuser und Routen sehen Handys nicht, das eigene Ergebnis erst, wenn der Fernseher das Haus gezeigt hat.
+- Phasen: `lobby → question ⇄ reveal → pause → build → heist → end`. Der Fernseher steuert (`start`, `reveal`, `next`, `endquiz`, `build`, `heist`, `show`, `finish`, `retry`, `new`, `kick`, `settings`), die Handys senden `join`, `answer`, `buy`, `sell`, `ready`.
+- `public/tv.js`: Die Einbruch-Show (`playHeist`) spielt die Ereignislisten Haus für Haus ab, mit «Schneller», «Haus überspringen», «Alles überspringen». Meldet den Fortschritt per `show`, am Ende `finish`.
+- `public/phone.js`: Beitreten, Antwortknöpfe (A–D mit Farbe), Fallen-Shop mit Haus zum Antippen **und** Zimmerknöpfen (grössere Ziele als das SVG), Wake Lock gegen Standby.
+- `test/flow.test.js` (`npm test`): ganzer Durchlauf mit Fernseher + 3 simulierten Handys, inkl. Regelverstössen, Reconnect, Spoiler-Schutz und Wertung. Zusätzlich lief ein Browser-Durchlauf (Playwright mit Chrome, 1 TV + 3 Handys) ohne JS-Fehler.
+
+### Noch offen / nächste Schritte
+- **Generalprobe mit echten Handys** im WLAN (Firewall-Freigabe unter Windows nötig).
+- **Balancing** nach der Probe: Quiz-Taler wiegen in der Wertung schwerer als der Schaden (der Schaden ist durch die Nerven gedeckelt). Stellschrauben: `fh` in `BURG`, `TEAM_BONUS`, `SPEED_BONUS`.
+- Optional **hosten** (Render oder Fly.io, braucht WebSockets), falls nicht alle im selben WLAN sind. `PORT` wird aus der Umgebung gelesen.
+- Auf schmalen Handys sind die Fallen-Labels im Haus klein; die Zimmerknöpfe und die Liste «Dein Haus» gleichen das aus.
 
 ### Ideen-Parkplatz
 - Fotos der 6 Personen als Spielfiguren oder Avatare.
