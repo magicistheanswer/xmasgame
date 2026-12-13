@@ -189,6 +189,20 @@ async function main(){
  await tv2.until(s=>s.phase==='reveal');
  console.log('✓ Fernseher-Reconnect: gleicher Raum, gleicher Stand');
 
+ // Testmodus: Bots und Quiz überspringen, in einem eigenen Raum
+ const tv3=await client();tv3.send({t:'host'});await tv3.next(m=>m.t==='hosted');
+ tv3.send({t:'testbots',n:3});
+ const bs=await tv3.until(s=>s.players.length===3&&s.players.every(p=>p.bot));
+ tv3.send({t:'start'});
+ await tv3.until(s=>s.phase==='reveal',15000); // Bots antworten von selbst, dann wird früh aufgelöst
+ tv3.send({t:'skipquiz'});
+ const b3=await tv3.until(s=>s.phase==='build'&&s.players.every(p=>p.ready));
+ assert.ok(b3.players.every(p=>p.nTraps>0&&p.money<10),'Bots haben ihr Geld verbaut');
+ tv3.send({t:'heist'});
+ const h3=await tv3.until(s=>s.phase==='heist');
+ assert.strictEqual(h3.heist.results.length,3);
+ console.log('✓ Testmodus: Bots antworten und bauen selbst, Quiz überspringen');
+
  console.log('\nAlle Tests bestanden.');
 }
 

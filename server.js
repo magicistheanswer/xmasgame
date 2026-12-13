@@ -11,7 +11,7 @@ const MAX_PLAYERS=8;
 
 // ---------- Statische Dateien ----------
 const TYPES={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.ico':'image/x-icon','.json':'application/json'};
-const ROUTES_HTTP={'/':'public/index.html','/tv':'public/tv.html','/classic':'public/classic.html'};
+const ROUTES_HTTP={'/':'public/index.html','/tv':'public/tv.html','/classic':'public/classic.html','/galerie':'public/galerie.html'};
 
 function lanIp(){
  for(const list of Object.values(os.networkInterfaces()))for(const i of list||[])
@@ -70,7 +70,7 @@ setInterval(()=>{const lim=Date.now()-12*3600e3;for(const [c,r] of rooms)if(r.to
 // ---------- Ansichten ----------
 function publicPlayers(room){
  return room.players.map(p=>({id:p.id,name:p.name,color:p.color,money:p.money,earned:p.earned,online:p.online,
-  answered:p.answer!=null,ready:p.ready,nTraps:p.traps.length,spent:p.start-p.money}));
+  answered:p.answer!=null,ready:p.ready,bot:!!p.bot,nTraps:p.traps.length,spent:p.start-p.money}));
 }
 function questionView(room,forTv){
  const q=room.q;if(!q)return null;
@@ -131,11 +131,13 @@ function askQuestion(room){
  room.players.forEach(p=>{p.answer=null;p.answerAt=0;p.gain=null});
  room.phase='question';
  room.timer=setTimeout(()=>reveal(room),ms+400);
+ botsAnswer(room,ms);
  broadcast(room);
 }
 function reveal(room){
  if(room.phase!=='question')return;
  clearTimeout(room.timer);
+ clearBotTimers(room);
  const q=room.q,correct=q.order.indexOf(0),ms=room.settings.qtime*1000;
  for(const p of room.players){
   if(p.answer===correct){
@@ -153,11 +155,46 @@ function maybeAllAnswered(room){
  }
 }
 
+// ---------- Testmodus: Bots ----------
+const BOT_NAMES=['Testbot Rudi','Testbot Gritli','Testbot Housi','Testbot Vreni','Testbot Kari','Testbot Trudi','Testbot Sepp','Testbot Heidi'];
+function addBot(room){
+ if(room.players.length>=MAX_PLAYERS)return;
+ const used=new Set(room.players.map(x=>x.color)),names=new Set(room.players.map(x=>x.name));
+ const p={id:room.nextPid++,token:null,bot:true,name:BOT_NAMES.find(n=>!names.has(n))||'Testbot '+room.nextPid,color:G.COLORS.find(c=>!used.has(c))||'#fff',online:true};
+ resetPlayer(p);room.players.push(p);
+}
+function clearBotTimers(room){(room.botTimers||[]).forEach(clearTimeout);room.botTimers=[]}
+function botsAnswer(room,ms){
+ clearBotTimers(room);
+ const qi=room.qi;
+ for(const p of room.players.filter(p=>p.bot)){
+  room.botTimers.push(setTimeout(()=>{
+   if(room.phase!=='question'||room.qi!==qi||p.answer!=null)return;
+   // Bots liegen etwa jedes zweite Mal richtig
+   p.answer=Math.random()<.5?room.q.order.indexOf(0):crypto.randomInt(room.q.order.length);
+   p.answerAt=Date.now();broadcast(room);maybeAllAnswered(room);
+  },1200+crypto.randomInt(Math.max(1,Math.floor(ms*.6)))));
+ }
+}
+function botBuild(room,p){
+ // Zufällig Fallen kaufen, bis das Geld nicht mehr reicht
+ for(let guard=0;guard<40;guard++){
+  const opts=[];
+  for(const t of G.TRAPS)if(t.p<=p.money)for(const r of Object.keys(G.ROOMS))
+   if(G.okIn(t,r)&&p.traps.filter(x=>x.room===r).length<G.ROOMS[r].cap)opts.push([t.id,r]);
+  if(!opts.length)break;
+  const [type,r]=opts[crypto.randomInt(opts.length)];buy(room,p,type,r);
+ }
+ p.ready=true;
+}
+
 // ---------- Bauen und Einbruch ----------
 function toBuild(room){
  clearTimeout(room.timer);
  room.players.forEach(p=>{p.start=p.money;p.traps=[];p.ready=false;p.dmg=0;p.saved=0});
- room.heist=null;room.phase='build';broadcast(room);
+ room.heist=null;room.phase='build';
+ room.players.filter(p=>p.bot).forEach(p=>botBuild(room,p));
+ broadcast(room);
 }
 function buy(room,p,type,roomId){
  const t=G.TRAP[type];
@@ -226,6 +263,17 @@ function handle(ws,m){
     if([10,15,20,30].includes(+m.qtime))room.settings.qtime=+m.qtime;
     if(typeof m.custom==='string')room.settings.custom=m.custom.slice(0,8000);
     return broadcast(room);
+   case 'testbots':{
+    if(room.phase!=='lobby')return;
+    const n=Math.max(1,Math.min(+m.n||3,MAX_PLAYERS-room.players.length));
+    for(let i=0;i<n;i++)addBot(room);
+    return broadcast(room);}
+   case 'skipquiz':{
+    if(!['lobby','question','reveal','pause'].includes(room.phase)||!room.players.length)return;
+    clearTimeout(room.timer);clearBotTimers(room);
+    if(room.phase==='lobby')room.players.forEach(resetPlayer);
+    room.players.forEach(p=>{const g=100+crypto.randomInt(81);p.money+=g;p.earned+=g});
+    return toBuild(room);}
    case 'kick':
     if(room.phase!=='lobby')return;
     room.players=room.players.filter(p=>p.id!==m.pid);

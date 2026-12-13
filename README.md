@@ -20,6 +20,13 @@ npm start
 - Fragt Windows beim ersten Start nach der Firewall, «Private Netzwerke» erlauben, sonst kommen die Handys nicht durch.
 - Wer die Verbindung verliert oder die Seite neu lädt, ist automatisch wieder drin.
 
+## Testmodus
+
+In der Lobby auf dem Fernseher unter «Testmodus»:
+- **+3 Testspieler:** Bots, die Fragen beantworten und ihr Haus selbst bauen. So lässt sich auch allein mit mehreren Häusern testen.
+- **Quiz überspringen:** Alle bekommen 100–180 Taler, und es geht direkt zum Hausbau.
+- **Fallen-Galerie** (`/galerie`): jede Fallen-Animation einzeln abspielen, dazu Beute, Aufgeben und Entkommen.
+
 ## Klassische Version (ein Bildschirm, ohne Handys)
 
 `public/classic.html` per Doppelklick öffnen oder bei laufendem Server `http://localhost:3000/classic`. Dort zeigen alle die Antwort mit 1–4 Fingern.
