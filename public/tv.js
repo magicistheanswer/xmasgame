@@ -29,7 +29,7 @@ function onMsg(m){
   if(prev&&prev.phase!=='end'&&S.phase==='end')setTimeout(()=>SFX.play('fanfare'),300);
   SFX.music(['lobby','pause','build','end'].includes(S.phase));
   render();
- }
+ }else if(m.t==='events')feedIn(m);
 }
 async function makeJoinUrl(code){
  let base=location.origin;
@@ -135,7 +135,7 @@ function vPause(){
  return `<div class="split">
   <section>
    <h2>Akt 1 geschafft!</h2>
-   <p class="lead">${top?esc(top.name)+' kennt die Filme am besten. ':''}Jetzt wird es ernst: Heute Nacht brechen zwei Einbrecher in <b>jedes</b> eurer Häuser ein, und zwar überall auf den gleichen Wegen. Sie stopfen alles in ihre Säcke, was sie finden: Geschenke, Fernseher, Schmuck … Wird einer gefangen, lässt er den Sack fallen. Mit euren Talern kauft ihr Fallen und stellt sie auf dem Handy in euer eigenes Haus.</p>
+   <p class="lead">${top?esc(top.name)+' kennt die Filme am besten. ':''}Jetzt wird es ernst: Heute Nacht brechen zwei Einbrecher in <b>jedes</b> eurer Häuser ein, und zwar überall auf den gleichen Wegen. Sie stopfen alles in ihre Säcke, was sie finden: Geschenke, Fernseher, Schmuck … Wird einer gefangen, lässt er den Sack fallen. Mit euren Talern kauft ihr Fallen und stellt sie auf dem Handy in euer eigenes Haus. Und wenn euer Haus dran ist, habt ihr drei Joker auf dem Handy: 💡 Licht an, 🐕 Hund bellt, 🚪 Tür zuknallen.</p>
    <div class="card">${scoreList(S.players)}</div>
    <button type="button" class="go" data-act="build" style="margin-top:18px;font-size:21px">Akt 2: Häuser bauen</button>
   </section>
@@ -226,37 +226,77 @@ function makeView(r){
   grab:(id,e)=>v3.grab(id,e.item,D(800)),
   out:(id)=>v3.out(id,D(900)),
   win:(id)=>v3.win(id,D(900)),
+  lights:()=>v3.lights(D(1400)),
+  jolt:(id,dmg)=>v3.jolt(id,dmg,D(700)),
+  dog:(id)=>{if(!fastNow())SFX.play('bark',D(550)/1000);return v3.dog(id,D(2200))},
+  door:(id)=>{if(!fastNow())SFX.play('slam',D(1600)*.43/1000);return v3.door(id,D(1600))},
+  hesitate:(id)=>v3.hesitate(id,D(800)),
   dispose:()=>v3.dispose()
  };
  wrap.innerHTML=house({traps:r.traps.map(t=>({...t,uses:1})),color:r.color,tokens:true});
  const used={};r.traps.forEach(t=>used[t.id]=TRAP[t.type].u);
  const off=id=>id==='bruno'?-28:28,side=id=>id==='bruno'?-80:1080;
+ const at={};
+ const popAt=(id,txt,col)=>{const R=at[id]&&ROOMS[at[id]];if(R)pop(R.c[0]+off(id),R.c[1]-110,txt,col)};
  return{
   intro:async()=>{},
   start:(id,s)=>moveTok(id,s<0?-80:1080,496),
-  async enter(id,room){const R=ROOMS[room];moveTok(id,R.c[0]+off(id),R.c[1]);await sleep(900)},
+  async enter(id,room){const R=ROOMS[room];at[id]=room;moveTok(id,R.c[0]+off(id),R.c[1]);await sleep(900)},
   async hit(id,e,cb){const R=ROOMS[e.room];if(!fastNow())SFX.trapHit(e.type);cb();
    if(--used[e.trap]<=0){const p=document.querySelector(`[data-pill="${e.trap}"]`);if(p)p.setAttribute('opacity','.35')}
    const g=$('#tok-'+id+' .body');if(g&&!fastNow()){g.classList.remove('hit');void g.getBBox();g.classList.add('hit')}
    pop(R.c[0]+off(id),R.c[1]-110,'−'+e.dmg,r.color);await sleep(1000)},
   async grab(id,e){const l=document.querySelector(`[data-loot="${e.item}"]`);if(l)l.setAttribute('opacity','.25');await sleep(700)},
-  async out(id){moveTok(id,side(id),496);await sleep(900)},
-  async win(id){await sleep(500);moveTok(id,side(id),496);await sleep(500)},
+  async out(id){at[id]=null;moveTok(id,side(id),496);await sleep(900)},
+  async win(id){at[id]=null;await sleep(500);moveTok(id,side(id),496);await sleep(500)},
+  async lights(){const w=$('#housewrap');if(w&&!fastNow()){w.classList.remove('flash2d');void w.offsetWidth;w.classList.add('flash2d')}await sleep(1000)},
+  async jolt(id,dmg){popAt(id,'−'+dmg,r.color);await sleep(700)},
+  async dog(id){popAt(id,'🐕 WAU!','#ffd34d');if(!fastNow())SFX.play('bark');await sleep(1200)},
+  async door(id){popAt(id,'🚪 RUMMS!','#ff9a9a');if(!fastNow())SFX.play('slam');await sleep(1000)},
+  async hesitate(id){popAt(id,'?!','#ffd34d');await sleep(700)},
   dispose(){}
  };
 }
 function sackUI(id,sack){const el=$('#sack-'+id);if(el)el.textContent=sack.map(i=>ICON[i]).join(' ')}
+// Live-Ereignisse: der Server rechnet erst, wenn der Fernseher den nächsten Schritt abholt.
+// Joker vom Handy kommen zwischendurch als eigene Pakete an und werden der Reihe nach gezeigt.
+let FEED=null;
+function feedIn(m){
+ if(!FEED||m.i!==FEED.i)return;
+ if(m.from>FEED.nb){FEED.ask();return} // Lücke: nochmal ab dem fehlenden Paket holen
+ const fresh=m.batches.slice(FEED.nb-m.from);
+ if(!fresh.length){if(FEED.waiting)FEED.ask();return}
+ for(const ev of fresh)FEED.queue.push(...ev);
+ FEED.nb+=fresh.length;
+ if(FEED.wake){const w=FEED.wake;FEED.wake=null;w()}
+}
+async function nextEvent(){
+ for(let tries=0;;tries++){
+  if(FEED.queue.length)return FEED.queue.shift();
+  if(!SHOW||SHOW.stop)return null;
+  FEED.waiting=true;FEED.ask();
+  await new Promise(res=>{FEED.wake=res;FEED.to=setTimeout(res,4000)}); // ohne Antwort: nochmal fragen
+  clearTimeout(FEED.to);FEED.wake=null;FEED.waiting=false;
+ }
+}
+const JTXT={licht:'💡 {p} macht das Licht an!',hund:'🐕 {p} lässt den Hund bellen!',tuer:'🚪 {p} knallt die Tür zu!'};
+function jokerBanner(e){
+ const w=$('#housewrap');if(!w||fastNow())return;
+ const el=document.createElement('div');el.className='jbanner';el.textContent=JTXT[e.kind].replace('{p}',e.by||'Jemand');
+ w.appendChild(el);setTimeout(()=>el.remove(),2600);
+}
 async function playHeist(){
- const H=S.heist,results=H.results,n=results.length;
+ const H=S.heist,houses=H.houses,n=houses.length;
  SHOW={speed:1,skipAll:false,skipHouse:false};
- for(let i=Math.max(0,H.cur);i<n;i++){
-  const r=results[i];
+ const me=SHOW;
+ for(let i=Math.max(0,H.cur);i<n&&!me.stop;i++){
+  const r=houses[i];
   SHOW.skipHouse=false;
+  FEED={i,nb:0,queue:[],wake:null,waiting:false,ask:()=>net.send({t:'step',i,from:FEED.nb})};
   net.send({t:'show',i});
-  if(!SHOW.skipAll){
-   $('#app').innerHTML=`<div class="inter">${dot(r.color)}<h2>Haus ${i+1} von ${n}</h2><h1 style="margin-top:10px">${esc(r.name)}</h1><p class="lead" style="margin:14px auto">Mitternacht. Bruno und Ferdi schleichen mit leeren Säcken durch den Schnee …</p></div>`;
-   await sleep(1700);
-  }
+  if(SHOW.skipAll)break;
+  $('#app').innerHTML=`<div class="inter">${dot(r.color)}<h2>Haus ${i+1} von ${n}</h2><h1 style="margin-top:10px">${esc(r.name)}</h1><p class="lead" style="margin:14px auto">Mitternacht. Bruno und Ferdi schleichen mit leeren Säcken durch den Schnee …</p><p class="mut" style="margin-top:6px">${esc(r.name)}: Halte dein Handy bereit, du hast drei Joker!</p></div>`;
+  await sleep(2200);
   $('#app').innerHTML=vHouse(r,i,n);
   const view=makeView(r);SHOW.view=view;
   const bs={};BURG.forEach(b=>{bs[b.id]={hp:H.hp[b.id],max:H.hp[b.id],out:false,won:false,sack:[]};
@@ -264,11 +304,15 @@ async function playHeist(){
   logLine(`Mitternacht im Haus von ${esc(r.name)}. Alles still …`,true);
   await view.intro();
   await sleep(600);
-  for(const e of r.events){
+  let res=null;
+  for(;;){
+   if(SHOW.skipAll||me.stop)break;
+   const e=await nextEvent();if(!e||me.stop)break;
    const b=BN[e.b],st=bs[e.b];
+   if(e.k==='done'){res=e.result;break}
    if(e.k==='enter'){
     if(!fastNow())sfx.step();
-    logLine(`${b.n} schleicht ${e.first?'in den':'weiter:'} ${ROOMS[e.room].n}.`);
+    logLine(e.back?`${b.n} weicht zurück: ${ROOMS[e.room].n}.`:`${b.n} schleicht ${e.first?'in den':'weiter:'} ${ROOMS[e.room].n}.`);
     await view.enter(e.b,e.room);
    }else if(e.k==='hit'){
     const t=TRAP[e.type];st.hp=e.hp;
@@ -290,15 +334,37 @@ async function playHeist(){
     if(!fastNow())sfx.escape();
     logLine(st.sack.length?`${b.n} verschwindet mit vollem Sack: ${st.sack.map(id=>ICON[id]).join(' ')}`:`${b.n} verschwindet – mit leerem Sack.`,true);
     await view.win(e.b);
+   }else if(e.k==='joker'){
+    if(!fastNow())SFX.play('joker');
+    jokerBanner(e);
+    logLine(`<b>Joker!</b> ${esc(JTXT[e.kind].replace('{p}',e.by||'Jemand'))}`,true,r.color);
+    if(e.kind==='licht'){if(!fastNow())SFX.play('lightswitch');await view.lights()}
+    else if(e.kind==='hund'){logLine(`Der Hund bellt ${b.n} an. Beim nächsten Schritt weicht er zurück.`);await view.dog(e.b)}
+    else if(e.kind==='tuer')await view.door(e.b);
+   }else if(e.k==='scare'||e.k==='door'){
+    st.hp=e.hp;hpUI(e.b,st);
+    if(!fastNow())SFX.play(e.k==='scare'?'gasp':'thud');
+    logLine(e.k==='scare'?`${b.n} erschrickt fürchterlich. <b>−${e.dmg}</b>`:`Die Tür knallt ${b.n} an den Kopf. <b>−${e.dmg}</b>`,false,r.color);
+    await view.jolt(e.b,e.dmg);
+   }else if(e.k==='retreat'){
+    logLine(`${b.n} hat Angst vor dem Hund und weicht zurück …`);
+   }else if(e.k==='hesitate'){
+    logLine(`${b.n} traut sich wegen des Hundes nicht hinein und wartet draussen.`);
+    await view.hesitate(e.b);
    }
   }
-  const c=r.caught.length;
-  if(c===2&&!SHOW.skipAll)sfx.win();
-  logLine(`${c===2?'Beide gefangen!':c===1?'Einer gefangen.':'Beide entkommen.'} ${r.dmg} Schaden, ${r.saved} von ${G.LOOT_TOTAL} gerettet. (${esc(r.name)})`,true,r.color);
+  if(me.stop){view.dispose();return}
+  if(res){
+   const c=res.caught.length;
+   if(c===2&&!SHOW.skipAll)sfx.win();
+   logLine(`${c===2?'Beide gefangen!':c===1?'Einer gefangen.':'Beide entkommen.'} ${res.dmg} Schaden, ${res.saved} von ${G.LOOT_TOTAL} gerettet. (${esc(r.name)})`,true,r.color);
+  }
   SHOW.skipHouse=false;
   if(!SHOW.skipAll)await sleep(2800);
   view.dispose();SHOW.view=null;
  }
+ FEED=null;
+ if(me.stop)return;
  SHOW.done=true;
  net.send({t:'finish'});
 }
@@ -308,7 +374,7 @@ function render(){
  if(!S)return;
  const ph=S.phase;
  if(ph!=='question')clearInterval(cdTimer);
- if(ph!=='heist'){if(SHOW&&SHOW.view)SHOW.view.dispose();SHOW=null}
+ if(ph!=='heist'){if(SHOW){SHOW.stop=true;if(SHOW.view)SHOW.view.dispose()}SHOW=null;FEED=null}
  if(ph==='heist'){
   if(!SHOW){rendered='heist';playHeist()}
   return;

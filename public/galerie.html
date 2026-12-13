@@ -38,6 +38,8 @@ h3{margin:16px 0 8px}
    <div class="seg" id="tempo"><button type="button" data-s="2" aria-pressed="false">Zeitlupe</button><button type="button" data-s="1" aria-pressed="true">Normal</button><button type="button" data-s=".33" aria-pressed="false">Schnell (wie «Schneller»)</button></div>
    <h3>Fallen</h3>
    <div class="tgrid" id="traps"></div>
+   <h3>Joker vom Handy</h3>
+   <div class="row"><button type="button" data-act="licht">💡 Licht an</button><button type="button" data-act="hund">🐕 Hund bellt</button><button type="button" data-act="tuer">🚪 Tür zuknallen</button></div>
    <h3>Beute und Ende</h3>
    <div class="row"><button type="button" data-act="grab">Beute einsacken</button><button type="button" data-act="out">Aufgeben</button><button type="button" data-act="win">Entkommen</button></div>
    <div class="row" style="margin-top:12px"><button type="button" class="go" data-act="reset">Haus zurücksetzen</button></div>
@@ -81,6 +83,10 @@ document.addEventListener('click',e=>{
  const a=e.target.closest('[data-act]');if(!a)return;
  const act=a.dataset.act;
  if(act==='reset')return run(async()=>reset());
+ if(act==='licht')return run(async()=>{await ensure(cur[who]||'eingang');msg('Licht an! Beide erschrecken.');SFX.play('joker');SFX.play('lightswitch');await V.lights(1400*speed);SFX.play('gasp');
+  await Promise.all(['bruno','ferdi'].filter(b=>alive[b]).map(b=>V.jolt(b,G.JOKERS.licht.dmg,700*speed)))});
+ if(act==='hund')return run(async()=>{await ensure(cur[who]||'eingang');msg('Der Hund bellt. Der Einbrecher weicht beim nächsten Schritt zurück.');SFX.play('joker');SFX.play('bark',.55*speed);await V.dog(who,2200*speed)});
+ if(act==='tuer')return run(async()=>{await ensure(cur[who]||'eingang');msg('Tür zu! RUMMS.');SFX.play('joker');SFX.play('slam',1.6*speed*.43);await V.door(who,1600*speed);SFX.play('thud');await V.jolt(who,G.JOKERS.tuer.dmg,700*speed)});
  if(act==='grab')return run(async()=>{
   const room=cur[who];if(!room){msg('Zuerst eine Falle antippen, damit der Einbrecher in einem Zimmer steht.');return}
   const it=(LOOT[room]||[]).find(i=>!gone[i.id]);if(!it){msg(`Im Zimmer «${ROOMS[room].n}» gibt es nichts mehr zu holen.`);return}

@@ -1,7 +1,7 @@
 // Handy: beitreten, Fragen beantworten, eigenes Haus mit Fallen bauen.
 (function(){
 const $=s=>document.querySelector(s);
-const {ROOMS,TRAPS,TRAP,WHERE,BURG,SLOT_LABEL,SLOT_COLOR,okIn,LOOT,LOOT_TOTAL}=G;
+const {ROOMS,TRAPS,TRAP,WHERE,BURG,SLOT_LABEL,SLOT_COLOR,okIn,LOOT,LOOT_TOTAL,JOKERS}=G;
 const {house,ICON}=HOUSE;
 const ITEM=Object.fromEntries(Object.values(LOOT).flat().map(i=>[i.id,i]));
 const KEY='bescherung-player';
@@ -9,7 +9,7 @@ const KEY='bescherung-player';
 let me={};try{me=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
 const urlCode=new URLSearchParams(location.search).get('r');
 if(urlCode&&urlCode.toUpperCase()!==me.code){me={name:me.name}} // neuer Raum per QR-Code
-let S=null,joined=false,sel=null,cdTimer=null,lastPhase='',lastQ=-1,joinShown=false;
+let S=null,joined=false,sel=null,cdTimer=null,lastPhase='',lastQ=-1,joinShown=false,lastHtml='',myTurn=false,pressed={};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(me))}catch(e){}};
 
 const net=NET(onMsg,()=>{if(me.token&&me.code)net.send({t:'join',code:me.code,token:me.token});else showJoin()},on=>{
@@ -20,7 +20,9 @@ function onMsg(m){
  if(m.t==='joined'){joined=true;me.code=m.code;me.token=m.token;save();keepAwake()}
  else if(m.t==='error'){
   if(!joined&&me.token){me.token=null;save();showJoin(m.msg);return} // alter Raum existiert nicht mehr
-  if(!joined)showJoin(m.msg);else flash(m.msg);
+  if(!joined)showJoin(m.msg);
+  else if(S&&S.phase==='heist'){pressed={};lastHtml='';render();flash(m.msg)}
+  else flash(m.msg);
  }
  else if(m.t==='kicked'){joined=false;me.token=null;save();S=null;showJoin('Du wurdest aus dem Raum entfernt.')}
  else if(m.t==='state'&&joined){S=m;if(!S.me){joined=false;showJoin();return}render()}
@@ -34,7 +36,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&joined)ke
 // ---------- Beitreten ----------
 function showJoin(err){
  if(!joinShown){
-  joinShown=true;lastPhase='';
+  joinShown=true;lastPhase='';lastHtml='';
   $('#app').innerHTML=`<div class="center" style="padding-top:4vh">
    <h1>Die grosse<br>Bescherung</h1>
    <p class="mut big" style="margin:12px 0 24px">Weihnachts-Quiz und Fallenbau. Der Raumcode steht auf dem Fernseher.</p></div>
@@ -121,14 +123,25 @@ function vBuild(){
    <p class="small mut" style="margin-bottom:8px">Wer ein Zimmer übersteht, steckt etwas in den Sack, im Wohnzimmer gleich zwei Dinge. Was weggetragen wird, kostet dich Punkte. Wird ein Einbrecher gefangen, lässt er den Sack fallen, und alles ist gerettet.</p>
    <ul class="mine">${Object.entries(LOOT).map(([r,l])=>`<li><span><b>${esc(ROOMS[r].n)}</b><br><span class="small mut">${l.map(i=>`${ICON[i.id]} ${esc(i.n)} (${i.v})`).join(', ')}</span></span></li>`).join('')}</ul>
   </section>
+  <section><h3 class="sec">Deine Joker beim Einbruch</h3>
+   <p class="small mut" style="margin-bottom:8px">Wenn dein Haus am Fernseher läuft, erscheinen hier drei Knöpfe. Jeder geht einmal, der richtige Moment zählt.</p>
+   <ul class="mine">${Object.values(JOKERS).map(x=>`<li><span><b>${x.icon} ${esc(x.n)}</b><br><span class="small mut">${esc(x.info)}</span></span></li>`).join('')}</ul>
+  </section>
   <section><h3 class="sec">Die Einbrecher</h3>${BURG.map(b=>`<div class="burg" style="margin-bottom:8px"><h3>${b.full}</h3><p>${b.info}</p></div>`).join('')}</section>`;
 }
 function vHeist(){
- const h=S.heist,idx=S.me.houseIdx,r=S.me.result;
+ const h=S.heist,idx=S.me.houseIdx,r=S.me.result,j=S.me.jokers;
  if(r)return vResult(r,'Dein Haus ist durch!');
- if(idx===h.cur)return `<div class="center"><h1>Jetzt bei dir!</h1><p class="mut big" style="margin-top:14px">Bruno und Ferdi schleichen gerade durch dein Haus. Schau auf den Fernseher!</p></div>`;
+ if(idx===h.cur&&j){
+  const any=Object.keys(JOKERS).some(k=>j[k]&&!pressed[k]);
+  return `<div class="center" style="padding-top:4px"><h1>Jetzt bei dir!</h1>
+   <p class="mut" style="margin:8px 0 14px">${j.live?(any?'Drück einen Joker, wenn es passt. Jeder geht nur einmal.':'Alle Joker verbraucht. Daumen drücken!'):'Gleich geht es los … Schau auf den Fernseher!'}</p></div>
+   <div id="flash"></div><div class="jokers">${Object.entries(JOKERS).map(([k,x])=>{const used=!j[k]||pressed[k];
+    return `<button type="button" class="joker ${used?'used':''}" data-joker="${k}" ${used||!j.live?'disabled':''}><span class="ji">${x.icon}</span><span><b>${esc(x.n)}</b><span class="jw">${used?'eingesetzt':esc(x.info)}</span></span></button>`}).join('')}</div>`;
+ }
  return `<div class="center"><h2>Der Einbruch läuft</h2><p class="mut big">Schau auf den Fernseher!</p>
-  <p class="big" style="margin-top:20px">Dein Haus kommt als Nummer ${idx+1} von ${h.order.length} dran${idx-h.cur===1?', also als nächstes':''}.</p></div>`;
+  <p class="big" style="margin-top:20px">Dein Haus kommt als Nummer ${idx+1} von ${h.order.length} dran${idx-h.cur===1?', also als nächstes':''}.</p>
+  <p class="mut" style="margin-top:14px">Dann hast du drei Joker auf dem Handy: ${Object.values(JOKERS).map(x=>x.icon+' '+esc(x.n)).join(', ')}.</p></div>`;
 }
 function vResult(r,title){
  const c=r.caught.length;
@@ -152,8 +165,16 @@ function render(){
  const ph=S.phase;
  if(ph!=='build')sel=null;
  if(ph==='question'&&(lastPhase!=='question'||S.q.i!==lastQ)){try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}}
+ // eigenes Haus beginnt: vibrieren, Joker-Sperren zurücksetzen
+ const turn=ph==='heist'&&!!S.me.jokers;
+ if(turn&&!myTurn){pressed={};try{navigator.vibrate&&navigator.vibrate([120,80,120])}catch(e){}}
+ myTurn=turn;
  const v={lobby:vLobby,question:vQuestion,reveal:vReveal,pause:vPause,build:vBuild,heist:vHeist,end:vEnd}[ph];
- $('#app').innerHTML=`<p class="me">${dot(S.me.color)}${esc(S.me.name)}<span class="mut" style="margin-left:auto;font-weight:700">Raum ${esc(S.code)}</span></p>`+v();
+ const html=`<p class="me">${dot(S.me.color)}${esc(S.me.name)}<span class="mut" style="margin-left:auto;font-weight:700">Raum ${esc(S.code)}</span></p>`+v();
+ // gleiches Bild nicht neu aufbauen (sonst gehen Fingertipps während des Einbruchs verloren)
+ if(html===lastHtml&&ph===lastPhase)return;
+ lastHtml=html;
+ $('#app').innerHTML=html;
  if(ph!==lastPhase)window.scrollTo(0,0);
  lastPhase=ph;lastQ=S.q?S.q.i:-1;
  clearInterval(cdTimer);
@@ -165,6 +186,14 @@ function render(){
 
 // ---------- Eingaben ----------
 function place(room){if(sel)net.send({t:'buy',type:sel,room})}
+// Joker reagieren schon beim Antippen (pointerdown), damit nichts verloren geht, wenn das Bild gerade wechselt
+document.addEventListener('pointerdown',e=>{
+ const b=e.target.closest('[data-joker]');if(!b||b.disabled||!S||S.phase!=='heist')return;
+ const k=b.dataset.joker;if(pressed[k])return;
+ pressed[k]=true;net.send({t:'joker',kind:k});
+ try{navigator.vibrate&&navigator.vibrate(80)}catch(e){}
+ render();
+});
 document.addEventListener('click',e=>{
  const r=e.target.closest('.room.ok');
  if(r&&S&&S.phase==='build'){place(r.dataset.room);return}

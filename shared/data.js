@@ -115,6 +115,12 @@ const okIn=(t,room)=>t.w.some(w=>w==='alle'||ROOMS[room].tags.includes(w));
 
 // Regeln der Handy-Version
 const START_MONEY=30;      // Startgeld
+// Live-Joker vom Handy: jeder einmal pro Haus, nur während das eigene Haus läuft
+const JOKERS={
+ licht:{n:'Licht an',icon:'💡',dmg:6,info:'Beide Einbrecher erschrecken sich: je 6 Nerven weniger.'},
+ hund:{n:'Hund bellt',icon:'🐕',info:'Wer als Nächstes dran ist, weicht ein Zimmer zurück und muss nochmal durch deine Fallen dort.'},
+ tuer:{n:'Tür zuknallen',icon:'🚪',dmg:10,info:'Wer den Geschenken am nächsten ist, kriegt die Tür an den Kopf: 10 Nerven weniger.'}
+};
 const SPEED_BONUS=5;       // max. Tempobonus pro richtiger Antwort
 // Wertsachen pro Zimmer. Wer ein Zimmer übersteht, steckt etwas in den Sack (im Wohnzimmer zwei Dinge).
 // Gefangene Einbrecher lassen den Sack fallen: alles gerettet. Punkte gibt es für den Wert des Geretteten.
@@ -134,5 +140,5 @@ const SLOT_COLOR=['#e2323a','#3d6bd8','#2f9a5f','#e0a020'];
 function hpFor(b,avgStart){return Math.max(b.minH,Math.round(avgStart*b.fh))}
 function qValue(q){return q.h?20:10}
 
-return {COLORS,Q,ROOMS,ROUTES,WHERE,TRAPS,TRAP,BURG,okIn,START_MONEY,SPEED_BONUS,LOOT,GRAB,LOOT_TOTAL,SLOT_LABEL,SLOT_COLOR,hpFor,qValue};
+return {COLORS,Q,ROOMS,ROUTES,WHERE,TRAPS,TRAP,BURG,okIn,START_MONEY,SPEED_BONUS,LOOT,GRAB,LOOT_TOTAL,SLOT_LABEL,SLOT_COLOR,hpFor,qValue,JOKERS};
 });
