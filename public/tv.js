@@ -28,7 +28,8 @@ const sfx={
  step:()=>tone(140,.06,'triangle',.04),
  ko:()=>{[523,392,330,262].forEach((f,i)=>setTimeout(()=>tone(f,.18,'triangle',.07),i*140))},
  win:()=>{[523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,.2,'triangle',.08),i*130))},
- join:()=>tone(880,.08,'triangle',.06)
+ join:()=>tone(880,.08,'triangle',.06),
+ grab:()=>{tone(520,.06,'triangle',.05);setTimeout(()=>tone(390,.1,'triangle',.05),70)}
 };
 
 // ---------- Verbindung ----------
@@ -140,7 +141,7 @@ function vPause(){
  return `<div class="split">
   <section>
    <h2>Akt 1 geschafft!</h2>
-   <p class="lead">${top?esc(top.name)+' kennt die Filme am besten. ':''}Jetzt wird es ernst: Heute Nacht brechen zwei Einbrecher in <b>jedes</b> eurer Häuser ein, und zwar überall auf den gleichen Wegen. Mit euren Talern kauft ihr Fallen und stellt sie auf dem Handy in euer eigenes Haus.</p>
+   <p class="lead">${top?esc(top.name)+' kennt die Filme am besten. ':''}Jetzt wird es ernst: Heute Nacht brechen zwei Einbrecher in <b>jedes</b> eurer Häuser ein, und zwar überall auf den gleichen Wegen. Sie stopfen alles in ihre Säcke, was sie finden: Geschenke, Fernseher, Schmuck … Wird einer gefangen, lässt er den Sack fallen. Mit euren Talern kauft ihr Fallen und stellt sie auf dem Handy in euer eigenes Haus.</p>
    <div class="card">${scoreList(S.players)}</div>
    <button type="button" class="go" data-act="build" style="margin-top:18px;font-size:21px">Akt 2: Häuser bauen</button>
   </section>
@@ -172,8 +173,8 @@ function vEnd(){
   <p>${caughtAll?`In ${caughtAll} von ${H.results.length} Häusern sassen am Ende beide Einbrecher heulend im Schnee.`:'In keinem Haus wurden beide Einbrecher geschnappt. Diese Bescherung vergisst niemand so schnell.'}</p></section>
  <div class="split">
   <section class="card rank"><h3 style="margin-bottom:10px">Schlusswertung</h3>
-   <p class="small mut" style="margin-bottom:10px">Punkte = Quiz-Taler + Schaden im eigenen Haus + Bonus (beide gefangen 40, einer 15)</p>
-   ${rk.map((x,i)=>`<div class="sc"><span class="n">${i+1}</span>${dot(x.color)}<div><div><b>${esc(x.name)}</b> <span class="small mut">${x.earned} Quiz · ${x.dmg} Schaden · ${x.bonus} Bonus</span></div><div class="track"><i style="width:${x.total/max*100}%;background:${x.color}"></i></div></div><span class="money">${x.total}</span></div>`).join('')}
+   <p class="small mut" style="margin-bottom:10px">Punkte = Quiz-Taler + Schaden im eigenen Haus + Wert der geretteten Sachen (max. ${G.LOOT_TOTAL})</p>
+   ${rk.map((x,i)=>`<div class="sc"><span class="n">${i+1}</span>${dot(x.color)}<div><div><b>${esc(x.name)}</b> <span class="small mut">${x.earned} Quiz · ${x.dmg} Schaden · ${x.saved} gerettet</span></div><div class="track"><i style="width:${x.total/max*100}%;background:${x.color}"></i></div></div><span class="money">${x.total}</span></div>`).join('')}
   </section>
   <aside class="card">
    ${best?`<h3>Falle des Abends</h3><p style="margin:8px 0 16px">${esc(TRAP[best.type].n)} von <b>${esc(best.name)}</b> mit ${best.dmg} Schaden.</p>`:''}
@@ -205,17 +206,50 @@ function hpUI(id,b){
  if(t)t.textContent=b.out?'gibt auf':b.won?'entkommen':`${Math.max(0,b.hp)} / ${b.max} Nerven`;
  if(bar)bar.style.width=Math.max(0,b.hp)/b.max*100+'%';
 }
+const ITEM=Object.fromEntries(Object.values(G.LOOT).flat().map(i=>[i.id,i]));
+const ICON=HOUSE.ICON;
+const D=ms=>fastNow()?0:ms/SHOW.speed;
 function vHouse(r,i,n){
  return `<div class="hh">${dot(r.color)}<h2>Haus von ${esc(r.name)}</h2><span class="mut" style="margin-left:auto">Haus ${i+1} von ${n}</span></div>
- <div class="split">
-  <section id="housewrap">${house({traps:r.traps.map(t=>({...t,uses:1})),color:r.color,tokens:true})}</section>
+ <div class="split heist">
+  <section id="housewrap"></section>
   <aside class="card">
-   ${BURG.map(b=>`<div class="hp"><div class="row" style="justify-content:space-between"><b>${b.full}</b><span id="hpt-${b.id}" class="money">–</span></div><div class="track"><i id="hpb-${b.id}" style="width:100%"></i></div></div>`).join('')}
+   ${BURG.map(b=>`<div class="hp"><div class="row" style="justify-content:space-between"><b>${b.full}</b><span id="hpt-${b.id}" class="money">–</span></div><div class="track"><i id="hpb-${b.id}" style="width:100%"></i></div><div id="sack-${b.id}" class="sack" aria-label="Sack von ${b.n}"></div></div>`).join('')}
    <div class="row" style="margin:6px 0 14px"><button type="button" id="speed" data-act="speed">${SHOW.speed===1?'Schneller':'Normal'}</button><button type="button" data-act="skiphouse">Haus überspringen</button><button type="button" class="ghost" data-act="skipall">Alles überspringen</button></div>
    <ul class="log" id="log" aria-live="polite"></ul>
   </aside>
  </div>`;
 }
+// Ansicht 3D (WebGL) oder 2D (SVG) mit gleicher Schnittstelle
+function makeView(r){
+ const wrap=$('#housewrap');
+ const v3=window.HOUSE3D&&HOUSE3D.create(wrap,{traps:r.traps,color:r.color});
+ if(v3)return{
+  start:(id,side)=>v3.start(id,side),
+  enter:(id,room)=>v3.enter(id,room,D(900)),
+  hit:(id,e)=>v3.hit(id,e.trap,e.dmg,D(1000)),
+  grab:(id,e)=>v3.grab(id,e.item,D(800)),
+  out:(id)=>v3.out(id,D(900)),
+  win:(id)=>v3.win(id,D(900)),
+  dispose:()=>v3.dispose()
+ };
+ wrap.innerHTML=house({traps:r.traps.map(t=>({...t,uses:1})),color:r.color,tokens:true});
+ const used={};r.traps.forEach(t=>used[t.id]=TRAP[t.type].u);
+ const off=id=>id==='bruno'?-28:28,side=id=>id==='bruno'?-80:1080;
+ return{
+  start:(id,s)=>moveTok(id,s<0?-80:1080,496),
+  async enter(id,room){const R=ROOMS[room];moveTok(id,R.c[0]+off(id),R.c[1]);await sleep(900)},
+  async hit(id,e){const R=ROOMS[e.room];
+   if(--used[e.trap]<=0){const p=document.querySelector(`[data-pill="${e.trap}"]`);if(p)p.setAttribute('opacity','.35')}
+   const g=$('#tok-'+id+' .body');if(g&&!fastNow()){g.classList.remove('hit');void g.getBBox();g.classList.add('hit')}
+   pop(R.c[0]+off(id),R.c[1]-110,'−'+e.dmg,r.color);await sleep(1000)},
+  async grab(id,e){const l=document.querySelector(`[data-loot="${e.item}"]`);if(l)l.setAttribute('opacity','.25');await sleep(700)},
+  async out(id){moveTok(id,side(id),496);await sleep(900)},
+  async win(id){await sleep(500);moveTok(id,side(id),496);await sleep(500)},
+  dispose(){}
+ };
+}
+function sackUI(id,sack){const el=$('#sack-'+id);if(el)el.textContent=sack.map(i=>ICON[i]).join(' ')}
 async function playHeist(){
  const H=S.heist,results=H.results,n=results.length;
  SHOW={speed:1,skipAll:false,skipHouse:false};
@@ -224,47 +258,50 @@ async function playHeist(){
   SHOW.skipHouse=false;
   net.send({t:'show',i});
   if(!SHOW.skipAll){
-   $('#app').innerHTML=`<div class="inter">${dot(r.color)}<h2>Haus ${i+1} von ${n}</h2><h1 style="margin-top:10px">${esc(r.name)}</h1><p class="lead" style="margin:14px auto">Mitternacht. Bruno und Ferdi schleichen durch den Schnee …</p></div>`;
+   $('#app').innerHTML=`<div class="inter">${dot(r.color)}<h2>Haus ${i+1} von ${n}</h2><h1 style="margin-top:10px">${esc(r.name)}</h1><p class="lead" style="margin:14px auto">Mitternacht. Bruno und Ferdi schleichen mit leeren Säcken durch den Schnee …</p></div>`;
    await sleep(2200);
   }
   $('#app').innerHTML=vHouse(r,i,n);
-  const bs={};BURG.forEach(b=>{bs[b.id]={hp:H.hp[b.id],max:H.hp[b.id],out:false,won:false};
-   const r0=ROOMS[ROUTES[H.routes[b.id]].r[0]];moveTok(b.id,r0.c[0]<500?-80:1080,496);hpUI(b.id,bs[b.id])});
+  const view=makeView(r);SHOW.view=view;
+  const bs={};BURG.forEach(b=>{bs[b.id]={hp:H.hp[b.id],max:H.hp[b.id],out:false,won:false,sack:[]};
+   const r0=ROOMS[ROUTES[H.routes[b.id]].r[0]];view.start(b.id,r0.c[0]<500?-1:1);hpUI(b.id,bs[b.id])});
   logLine(`Mitternacht im Haus von ${esc(r.name)}. Alles still …`,true);
-  await sleep(1000);
-  const pill=id=>document.querySelector(`[data-pill="${id}"]`);
-  const used={};r.traps.forEach(t=>used[t.id]=TRAP[t.type].u);
+  await sleep(1200);
   for(const e of r.events){
-   const b=BN[e.b],st=bs[e.b],off=e.b==='bruno'?-28:28;
+   const b=BN[e.b],st=bs[e.b];
    if(e.k==='enter'){
-    const room=ROOMS[e.room];moveTok(e.b,room.c[0]+off,room.c[1]);if(!fastNow())sfx.step();
-    logLine(`${b.n} schleicht ${e.first?'in den':'weiter:'} ${room.n}.`);
-    await sleep(900);
+    if(!fastNow())sfx.step();
+    logLine(`${b.n} schleicht ${e.first?'in den':'weiter:'} ${ROOMS[e.room].n}.`);
+    await view.enter(e.b,e.room);
    }else if(e.k==='hit'){
-    const room=ROOMS[e.room],t=TRAP[e.type];st.hp=e.hp;
-    if(--used[e.trap]<=0){const p=pill(e.trap);if(p)p.setAttribute('opacity','.35')}
-    const g=$('#tok-'+e.b+' .body');if(g&&!fastNow()){g.classList.remove('hit');void g.getBBox();g.classList.add('hit')}
-    pop(room.c[0]+off,room.c[1]-110,'−'+e.dmg,r.color);if(!fastNow())sfx.bonk();
+    const t=TRAP[e.type];st.hp=e.hp;
+    if(!fastNow())sfx.bonk();
     logLine(`${esc(t.x.replace('{b}',b.n))} <b>−${e.dmg}</b>`,false,r.color);
     hpUI(e.b,st);
-    await sleep(1000);
+    await view.hit(e.b,e);
+   }else if(e.k==='grab'){
+    st.sack.push(e.item);sackUI(e.b,st.sack);
+    if(!fastNow())sfx.grab();
+    logLine(`${b.n} stopft ${ICON[e.item]} ${esc(ITEM[e.item].n)} in seinen Sack.`);
+    await view.grab(e.b,e);
    }else if(e.k==='out'){
     st.out=true;hpUI(e.b,st);if(!fastNow())sfx.ko();
-    logLine(`${b.n} hat genug! Heulend kriecht er hinaus in den Schnee.`,true);
-    moveTok(e.b,e.b==='bruno'?-80:1080,496);
-    await sleep(900);
+    const saved=st.sack.map(id=>ICON[id]+' '+esc(ITEM[id].n)).join(', ');
+    logLine(`${b.n} hat genug! Er lässt den Sack fallen und kriecht hinaus in den Schnee.${saved?` Gerettet: ${saved}.`:''}`,true);
+    st.sack=[];sackUI(e.b,st.sack);
+    await view.out(e.b);
    }else if(e.k==='win'){
     st.won=true;hpUI(e.b,st);
-    logLine(`${b.n} schnappt sich einen Sack voller Geschenke und verschwindet!`,true);
-    await sleep(900);
-    moveTok(e.b,e.b==='bruno'?-80:1080,496);
+    logLine(st.sack.length?`${b.n} verschwindet mit vollem Sack: ${st.sack.map(id=>ICON[id]).join(' ')}`:`${b.n} verschwindet – mit leerem Sack.`,true);
+    await view.win(e.b);
    }
   }
   const c=r.caught.length;
   if(c===2&&!SHOW.skipAll)sfx.win();
-  logLine(`${c===2?'Beide gefangen!':c===1?'Einer gefangen.':'Beide entkommen.'} ${r.dmg} Schaden${r.bonus?` + ${r.bonus} Bonus`:''} für ${esc(r.name)}.`,true,r.color);
+  logLine(`${c===2?'Beide gefangen!':c===1?'Einer gefangen.':'Beide entkommen.'} ${r.dmg} Schaden, ${r.saved} von ${G.LOOT_TOTAL} gerettet. (${esc(r.name)})`,true,r.color);
   SHOW.skipHouse=false;
-  if(!SHOW.skipAll)await sleep(2600);
+  if(!SHOW.skipAll)await sleep(2800);
+  view.dispose();SHOW.view=null;
  }
  SHOW.done=true;
  net.send({t:'finish'});
@@ -275,7 +312,7 @@ function render(){
  if(!S)return;
  const ph=S.phase;
  if(ph!=='question')clearInterval(cdTimer);
- if(ph!=='heist')SHOW=null;
+ if(ph!=='heist'){if(SHOW&&SHOW.view)SHOW.view.dispose();SHOW=null}
  if(ph==='heist'){
   if(!SHOW){rendered='heist';playHeist()}
   return;

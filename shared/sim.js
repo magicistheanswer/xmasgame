@@ -7,11 +7,13 @@ function shuffleWith(r,a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math
 
 function pickRoute(w,r=Math.random){let x=r()*Object.values(w).reduce((a,b)=>a+b,0);for(const [k,v] of Object.entries(w)){if((x-=v)<0)return k}return 'A'}
 
+// Ereignisse: enter, hit, grab, out (Sack fällt, Beute gerettet), win (mit Beute entkommen)
 // traps: [{id,type,room}] · routes: {bruno:'A',ferdi:'B'} · hp: {bruno:60,ferdi:45}
 function simulateHouse(traps,routes,hp,seed){
  const r=rng(seed);
  const T=traps.map(t=>({...t,uses:G.TRAP[t.type].u,dmg:0}));
- const bs=G.BURG.map(b=>({id:b.id,n:b.n,path:G.ROUTES[routes[b.id]].r,pos:-1,hp:hp[b.id],out:false,won:false}));
+ const bs=G.BURG.map(b=>({id:b.id,n:b.n,path:G.ROUTES[routes[b.id]].r,pos:-1,hp:hp[b.id],out:false,won:false,sack:[]}));
+ const left={};for(const [r,l] of Object.entries(G.LOOT))left[r]=l.slice();
  const ev=[];
  let step=0;
  while(bs.some(b=>!b.out&&!b.won)&&step++<20){
@@ -29,8 +31,11 @@ function simulateHouse(traps,routes,hp,seed){
     ev.push({k:'hit',b:b.id,room:rid,trap:tr.id,type:tr.type,dmg,hp:b.hp});
     if(b.hp<=0)break;
    }
-   if(b.hp<=0){b.out=true;ev.push({k:'out',b:b.id})}
-   else if(rid==='wohnzimmer'){b.won=true;ev.push({k:'win',b:b.id})}
+   if(b.hp<=0){b.out=true;ev.push({k:'out',b:b.id,dropped:b.sack.map(i=>i.id)});continue}
+   // Beute: was übrig ist, kommt in den Sack
+   const here=left[rid]||[];
+   for(let n=G.GRAB[rid]||1;n>0&&here.length;n--){const it=here.shift();b.sack.push(it);ev.push({k:'grab',b:b.id,room:rid,item:it.id,n:it.n,v:it.v})}
+   if(rid==='wohnzimmer'){b.won=true;ev.push({k:'win',b:b.id,loot:b.sack.map(i=>i.id)})}
   }
  }
  const dmg=T.reduce((a,t)=>a+t.dmg,0);
@@ -38,7 +43,8 @@ function simulateHouse(traps,routes,hp,seed){
  const caught=bs.filter(b=>b.out).map(b=>b.id);
  return {events:ev,dmg,caught,escaped:bs.filter(b=>b.won).map(b=>b.id),
   best:best&&best.dmg>0?{type:best.type,dmg:best.dmg}:null,
-  bonus:G.TEAM_BONUS[caught.length]};
+  stolen:bs.filter(b=>b.won).flatMap(b=>b.sack.map(i=>i.id)),
+  saved:G.LOOT_TOTAL-bs.filter(b=>b.won).reduce((a,b)=>a+b.sack.reduce((x,i)=>x+i.v,0),0)};
 }
 
 return {rng,shuffleWith,pickRoute,simulateHouse};
