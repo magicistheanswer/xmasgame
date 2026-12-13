@@ -95,14 +95,24 @@ function vLobby(){
    </details>
    <p class="small mut" style="margin-top:14px">Richtig = 10 Taler (schwere Fragen 20), dazu bis zu 5 Taler Tempobonus. Startgeld 30 Taler.</p>
    <button id="startbtn" type="button" class="go" data-act="start" style="width:100%;margin-top:12px;font-size:21px">Los geht’s: das Quiz</button>
+   <details class="testmode"><summary>Testmodus</summary>
+    <p class="small mut" style="margin-bottom:10px">Zum Ausprobieren ohne ganzes Quiz. Testspieler antworten und bauen ihr Haus selbst.</p>
+    <div class="row">
+     <button type="button" data-act="testbots">+3 Testspieler</button>
+     <button id="skipbtn" type="button" data-act="skipquiz">Quiz überspringen</button>
+     <a href="/galerie" target="_blank" rel="noopener" class="ghost" style="display:inline-flex;align-items:center;min-height:44px;padding:10px 18px;border-radius:12px;color:var(--ink);text-decoration:none;font-weight:800">Fallen-Galerie ↗</a>
+    </div>
+    <p class="small mut" style="margin-top:8px">«Quiz überspringen» gibt allen 100–180 Taler und geht direkt zum Hausbau.</p>
+   </details>
   </div>
  </section>`;
 }
 function patchLobby(){
- $('#plist').innerHTML=S.players.length?S.players.map(p=>`<div class="pchip ${p.online?'':'off'}">${dot(p.color)}<span>${esc(p.name)}</span><button type="button" data-act="kick" data-pid="${p.id}" aria-label="${esc(p.name)} entfernen">✕</button></div>`).join('')
+ $('#plist').innerHTML=S.players.length?S.players.map(p=>`<div class="pchip ${p.online?'':'off'}">${dot(p.color)}<span>${esc(p.name)}${p.bot?' 🤖':''}</span><button type="button" data-act="kick" data-pid="${p.id}" aria-label="${esc(p.name)} entfernen">✕</button></div>`).join('')
   :'<p class="mut">Noch niemand da. Scannt den QR-Code!</p>';
  $('#pcount').textContent=S.players.length?`(${S.players.length})`:'';
  $('#startbtn').disabled=!S.players.length;
+ const sk=$('#skipbtn');if(sk)sk.disabled=!S.players.length;
 }
 
 function vQuestion(){
@@ -114,7 +124,7 @@ function vQuestion(){
   ${optsHTML(q,false)}
   <div class="cd"><div class="track"><i id="cdbar" style="width:100%"></i></div><b id="cdtxt"></b></div>
   <div class="plist" style="grid-template-columns:repeat(auto-fill,minmax(200px,1fr))">${S.players.map(p=>`<div class="pchip ${p.answered?'done':''} ${p.online?'':'off'}">${dot(p.color)}<span>${esc(p.name)}</span><span class="st">${p.answered?'✓':'…'}</span></div>`).join('')}</div>
-  <div class="row" style="margin-top:14px"><button type="button" data-act="reveal">Jetzt auflösen</button><button type="button" class="ghost" data-act="endquiz">Quiz hier beenden</button></div>
+  <div class="row" style="margin-top:14px"><button type="button" data-act="reveal">Jetzt auflösen</button><button type="button" class="ghost" data-act="endquiz">Quiz hier beenden</button>${S.players.some(p=>p.bot)?'<button type="button" class="ghost" data-act="skipquiz">Quiz überspringen (Test)</button>':''}</div>
  </section>`;
 }
 function vReveal(){
@@ -157,7 +167,7 @@ function vBuild(){
  return `<section>
   <h2>Alle bauen ihr Haus</h2>
   <p class="lead" style="margin-bottom:0">Auf dem Handy: Falle wählen, Zimmer antippen. Pro Zimmer haben 3 Fallen Platz, im Wohnzimmer 4. Wer fertig ist, drückt «Fertig».</p>
-  <div class="bgrid">${S.players.map(p=>`<div class="bcard ${p.ready?'done':''}"><h3>${dot(p.color)}${esc(p.name)}</h3>
+  <div class="bgrid">${S.players.map(p=>`<div class="bcard ${p.ready?'done':''}"><h3>${dot(p.color)}${esc(p.name)}${p.bot?' 🤖':''}</h3>
    <p style="margin-top:8px">${p.nTraps} ${p.nTraps===1?'Falle':'Fallen'} · <span class="money">${p.money} T</span> übrig</p>
    <p class="${p.ready?'gain':'mut'}" style="margin-top:4px">${p.ready?'✓ fertig':p.online?'baut noch …':'offline'}</p></div>`).join('')}</div>
   <div class="row"><button type="button" class="go" data-act="heist" style="font-size:22px">Einbrecher losschicken!</button>
@@ -227,7 +237,7 @@ function makeView(r){
  if(v3)return{
   start:(id,side)=>v3.start(id,side),
   enter:(id,room)=>v3.enter(id,room,D(900)),
-  hit:(id,e)=>v3.hit(id,e.trap,e.dmg,D(1000)),
+  hit:(id,e,cb)=>v3.hit(id,e.trap,e.dmg,D(1800),()=>{if(!fastNow())sfx.bonk();cb()}),
   grab:(id,e)=>v3.grab(id,e.item,D(800)),
   out:(id)=>v3.out(id,D(900)),
   win:(id)=>v3.win(id,D(900)),
@@ -239,7 +249,7 @@ function makeView(r){
  return{
   start:(id,s)=>moveTok(id,s<0?-80:1080,496),
   async enter(id,room){const R=ROOMS[room];moveTok(id,R.c[0]+off(id),R.c[1]);await sleep(900)},
-  async hit(id,e){const R=ROOMS[e.room];
+  async hit(id,e,cb){const R=ROOMS[e.room];if(!fastNow())sfx.bonk();cb();
    if(--used[e.trap]<=0){const p=document.querySelector(`[data-pill="${e.trap}"]`);if(p)p.setAttribute('opacity','.35')}
    const g=$('#tok-'+id+' .body');if(g&&!fastNow()){g.classList.remove('hit');void g.getBBox();g.classList.add('hit')}
    pop(R.c[0]+off(id),R.c[1]-110,'−'+e.dmg,r.color);await sleep(1000)},
@@ -275,10 +285,8 @@ async function playHeist(){
     await view.enter(e.b,e.room);
    }else if(e.k==='hit'){
     const t=TRAP[e.type];st.hp=e.hp;
-    if(!fastNow())sfx.bonk();
     logLine(`${esc(t.x.replace('{b}',b.n))} <b>−${e.dmg}</b>`,false,r.color);
-    hpUI(e.b,st);
-    await view.hit(e.b,e);
+    await view.hit(e.b,e,()=>hpUI(e.b,st));
    }else if(e.k==='grab'){
     st.sack.push(e.item);sackUI(e.b,st.sack);
     if(!fastNow())sfx.grab();
@@ -350,6 +358,8 @@ document.addEventListener('click',e=>{
  const a=el.dataset.act;
  if(a==='start'){clearTimeout(customTimer);sendSettings();net.send({t:'start'})}
  else if(a==='kick')net.send({t:'kick',pid:+el.dataset.pid});
+ else if(a==='testbots')net.send({t:'testbots',n:3});
+ else if(a==='skipquiz')net.send({t:'skipquiz'});
  else if(a==='speed'&&SHOW){SHOW.speed=SHOW.speed===1?3:1;el.textContent=SHOW.speed===1?'Schneller':'Normal'}
  else if(a==='skiphouse'&&SHOW)SHOW.skipHouse=true;
  else if(a==='skipall'&&SHOW){SHOW.skipAll=true;SHOW.skipHouse=true}

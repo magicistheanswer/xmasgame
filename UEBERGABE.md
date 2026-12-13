@@ -43,7 +43,7 @@ Jede Person spielt auf dem eigenen Handy, der Fernseher zeigt alles live, und je
 - Nerven pro Haus: Anteil `fh` am **durchschnittlichen** Startgeld aller Häuser (Bruno 0.42, min. 35; Ferdi 0.30, min. 25). Damit ist es in allen Häusern gleich schwer.
 - Punkte = Quiz-Taler (inkl. 30 Startgeld) + Schaden im eigenen Haus + Wert der geretteten Sachen (ersetzt seit dem 13.12. den früheren Bonus 40/15, Entscheid des Nutzers).
 - **Beute:** `LOOT` in `shared/data.js` legt Wertsachen pro Zimmer fest (zusammen 64 Punkte): Skijacke (Eingang), Silberbesteck (Küche), E-Bike (Keller), Grossmutters Schmuck (Dachboden), Spielkonsole (Kinderzimmer), 2× Geschenke und Fernseher (Wohnzimmer). Wer ein Zimmer übersteht, steckt eine Sache ein, im Wohnzimmer zwei (`GRAB`). Gefangene lassen den Sack fallen (alles gerettet), Entkommene nehmen die Beute mit.
-- **3D-Show:** Am Fernseher läuft der Einbruch als 3D-Puppenhaus (`public/house3d.js`, Three.js 0.187 aus `node_modules`, ausgeliefert unter `/vendor/`). Die Kamera folgt den Einbrechern, Säcke wachsen mit der Beute. Ohne WebGL fällt die Show automatisch aufs 2D-Haus zurück. Das Handy bleibt beim 2D-Plan (Entscheid des Nutzers: 3D nur am Fernseher).
+- **3D-Show:** Am Fernseher läuft der Einbruch als 3D-Puppenhaus (`public/house3d.js`, Three.js 0.187 aus `node_modules`, ausgeliefert unter `/vendor/`). Die Kamera folgt den Einbrechern, Säcke wachsen mit der Beute. Ohne WebGL fällt die Show automatisch aufs 2D-Haus zurück. **Fallen-Animationen:** Jede der 16 Fallen hat in `ANIM` (in `public/house3d.js`) eine eigene kurze Szene (Murmeln rollen, Bowlingkugel poltert, Farbeimer und Bügeleisen schwingen an der Schnur, Wasserbombe platscht …), dazu Partikel (`burst`), Sterne um den Kopf (`stars`) und eine Nahaufnahme der Kamera. Jede Animation ruft `c.impact()` im Moment des Aufpralls auf (Schadenszahl, Ton, Lebensleiste). Bleibende Spuren (`PERSIST`): Kleister macht den Mantel weiss mit Federn, der Farbeimer färbt ihn, die Lichterkette blinkt weiter am Bauch. Bei «Überspringen» laufen keine Animationen, die Spuren werden trotzdem gesetzt. Das Handy bleibt beim 2D-Plan (Entscheid des Nutzers: 3D nur am Fernseher).
 - Fallen lassen sich beim Bauen einzeln wieder verkaufen (volle Rückerstattung). Kauf/Verkauf setzt «Fertig» zurück.
 - Mitmachen geht bis zum Ende des Quiz (Spätzünder starten mit 30 Talern), danach nicht mehr. Max. 8 Personen.
 - «Nochmal bauen» gibt allen ihre Quiz-Taler zurück, neue Routen. «Neues Spiel» geht mit denselben Leuten zurück in die Lobby.
@@ -57,6 +57,10 @@ Jede Person spielt auf dem eigenen Handy, der Fernseher zeigt alles live, und je
 - `public/tv.js`: Die Einbruch-Show (`playHeist`) spielt die Ereignislisten Haus für Haus ab, mit «Schneller», «Haus überspringen», «Alles überspringen». Meldet den Fortschritt per `show`, am Ende `finish`.
 - `public/phone.js`: Beitreten, Antwortknöpfe (A–D mit Farbe), Fallen-Shop mit Haus zum Antippen **und** Zimmerknöpfen (grössere Ziele als das SVG), Wake Lock gegen Standby.
 - `test/flow.test.js` (`npm test`): ganzer Durchlauf mit Fernseher + 3 simulierten Handys, inkl. Regelverstössen, Reconnect, Spoiler-Schutz und Wertung. Zusätzlich lief ein Browser-Durchlauf (Playwright mit Chrome, 1 TV + 3 Handys) ohne JS-Fehler.
+
+### Testmodus
+- Fernseher-Lobby, Bereich «Testmodus»: `testbots` fügt Bots hinzu (`p.bot`, kein Socket, gelten als online). Bots antworten nach 1,2 s bis 60 % der Fragezeit, etwa jedes zweite Mal richtig (`botsAnswer`), und kaufen beim Bauen zufällig Fallen, bis das Geld reicht (`botBuild`). `skipquiz` geht aus Lobby oder Quiz direkt zum Bauen und gibt allen 100–180 Taler.
+- `/galerie` (`public/galerie.html`): eigenständige Seite mit dem 3D-Haus, alle 16 Fallen per Knopf, Tempo (Zeitlupe/Normal/Schnell), Beute, Aufgeben, Entkommen, Zurücksetzen.
 
 ### Noch offen / nächste Schritte
 - **Generalprobe mit echten Handys** im WLAN (Firewall-Freigabe unter Windows nötig).

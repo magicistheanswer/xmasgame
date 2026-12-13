@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Die grosse Bescherung · Fallen-Galerie</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@400;700;800;900&display=swap" rel="stylesheet">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/style.css">
+<style>
+.ov3d{position:absolute;inset:0;pointer-events:none;overflow:hidden;border-radius:18px}
+.pop3d{position:absolute;transform:translate(-50%,-50%);font:900 34px Nunito,sans-serif;-webkit-text-stroke:2px #2a0a10;paint-order:stroke fill;text-shadow:0 3px 0 #2a0a10;white-space:nowrap}
+@media (prefers-reduced-motion:no-preference){.pop3d{animation:up3d 1.3s ease-out forwards}}
+@keyframes up3d{to{transform:translate(-50%,-140%);opacity:0}}
+.gal{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:24px;align-items:start}
+.gal>section{position:sticky;top:12px}
+@media(max-width:900px){.gal{grid-template-columns:minmax(0,1fr)}.gal>section{position:static}}
+.tgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.tgrid button{text-align:left;font-size:15px;padding:8px 12px}
+.tgrid button small{display:block;font-weight:700;color:var(--mut);font-size:12px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button[aria-pressed=true]{background:var(--gold);color:#2a0a10}
+h3{margin:16px 0 8px}
+#msg{min-height:24px;margin-top:10px}
+</style>
+</head>
+<body>
+<header><b>Fallen-Galerie</b><a href="/tv" style="color:var(--mut);font-weight:800">zurück zum Spiel</a></header>
+<main>
+ <div class="gal">
+  <section><div id="view"></div><p class="small mut" style="margin-top:8px">Testseite: Hier lassen sich alle Animationen einzeln abspielen. Das Spiel selbst ist davon nicht betroffen.</p></section>
+  <aside class="card">
+   <h3 style="margin-top:0">Einbrecher</h3>
+   <div class="seg" id="who"><button type="button" data-b="bruno" aria-pressed="true">Bruno</button><button type="button" data-b="ferdi" aria-pressed="false">Ferdi</button></div>
+   <h3>Tempo</h3>
+   <div class="seg" id="tempo"><button type="button" data-s="2" aria-pressed="false">Zeitlupe</button><button type="button" data-s="1" aria-pressed="true">Normal</button><button type="button" data-s=".33" aria-pressed="false">Schnell (wie «Schneller»)</button></div>
+   <h3>Fallen</h3>
+   <div class="tgrid" id="traps"></div>
+   <h3>Beute und Ende</h3>
+   <div class="row"><button type="button" data-act="grab">Beute einsacken</button><button type="button" data-act="out">Aufgeben</button><button type="button" data-act="win">Entkommen</button></div>
+   <div class="row" style="margin-top:12px"><button type="button" class="go" data-act="reset">Haus zurücksetzen</button></div>
+   <p id="msg" class="mut" aria-live="polite"></p>
+  </aside>
+ </div>
+</main>
+<script src="/shared/data.js"></script>
+<script src="/shared/house.js"></script>
+<script type="importmap">{"imports":{"three":"/vendor/three.module.js"}}</script>
+<script type="module">
+import '/house3d.js';
+const {TRAPS,ROOMS,LOOT,okIn}=G;
+const $=s=>document.querySelector(s);
+// Jede Falle in ein passendes Zimmer (bevorzugt eines, in dem sie gut zu sehen ist)
+const PREF={murmel:'wohnzimmer',auto:'kinder',licht:'eingang',kugel:'dach',eis:'vorgarten',rechen:'garten',bombe:'vorgarten',kata:'garten',klinke:'eingang',kleister:'kueche',maus:'keller',brot:'kinder',eisen:'wohnzimmer',eimer:'treppe',rodel:'kellertreppe',bowl:'treppe'};
+const LIST=TRAPS.map((t,i)=>({id:i+1,type:t.id,room:PREF[t.id]&&okIn(t,PREF[t.id])?PREF[t.id]:Object.keys(ROOMS).find(r=>okIn(t,r))}));
+let V=null,who='bruno',speed=1,busy=false,cur={},gone={},alive={};
+const msg=t=>$('#msg').textContent=t||'';
+function reset(){
+ if(V)V.dispose();
+ V=HOUSE3D.create($('#view'),{traps:LIST,color:'#f3b23a'});
+ if(!V){$('#view').innerHTML='<p class="err">Dieser Browser kann kein WebGL (3D). Das Spiel zeigt dann automatisch das 2D-Haus.</p>';return}
+ cur={};gone={};alive={bruno:true,ferdi:true};
+ V.start('bruno',-1);V.start('ferdi',1);msg('');
+}
+$('#traps').innerHTML=LIST.map(t=>`<button type="button" data-trap="${t.id}">${esc(G.TRAP[t.type].n)}<small>${esc(ROOMS[t.room].n)}</small></button>`).join('');
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function run(fn){if(busy||!V)return;busy=true;try{await fn()}finally{busy=false}}
+async function ensure(room){
+ if(!alive[who]){reset()}
+ if(cur[who]!==room){await V.enter(who,room,900*speed);cur[who]=room}
+}
+document.addEventListener('click',e=>{
+ const seg=e.target.closest('.seg button');
+ if(seg){seg.parentElement.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===seg));if(seg.dataset.b)who=seg.dataset.b;if(seg.dataset.s)speed=+seg.dataset.s;return}
+ const tb=e.target.closest('[data-trap]');
+ if(tb)return run(async()=>{const t=LIST[+tb.dataset.trap-1];await ensure(t.room);msg(G.TRAP[t.type].x.replace('{b}',who==='bruno'?'Bruno':'Ferdi'));
+  const d=G.TRAP[t.type].d;await V.hit(who,t.id,d[0]+Math.floor(Math.random()*(d[1]-d[0]+1)),1800*speed)});
+ const a=e.target.closest('[data-act]');if(!a)return;
+ const act=a.dataset.act;
+ if(act==='reset')return run(async()=>reset());
+ if(act==='grab')return run(async()=>{
+  const room=cur[who];if(!room){msg('Zuerst eine Falle antippen, damit der Einbrecher in einem Zimmer steht.');return}
+  const it=(LOOT[room]||[]).find(i=>!gone[i.id]);if(!it){msg(`Im Zimmer «${ROOMS[room].n}» gibt es nichts mehr zu holen.`);return}
+  gone[it.id]=true;msg(`${it.n} kommt in den Sack.`);await V.grab(who,it.id,800*speed)});
+ if(act==='out'||act==='win')return run(async()=>{if(!alive[who]){msg('Der ist schon weg. «Haus zurücksetzen» holt ihn zurück.');return}
+  if(!cur[who])await ensure('wohnzimmer');alive[who]=false;cur[who]=null;await V[act](who,900*speed)});
+});
+reset();
+</script>
+</body>
+</html>
