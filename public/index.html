@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2a0a10">
+<title>Die grosse Bescherung</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@400;700;800;900&display=swap" rel="stylesheet">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/style.css">
+<style>
+main{max-width:560px;padding:16px 14px 40px}
+header b{font-size:20px}
+.me{display:flex;align-items:center;gap:8px;font-weight:900}
+.center{text-align:center;padding:8vh 0 0}
+.center h2{margin:12px 0}
+.big{font-size:20px}
+.field{display:grid;gap:6px;margin-bottom:14px;font-weight:800}
+.codein{text-transform:uppercase;letter-spacing:.3em;font-size:28px;font-family:'Lilita One',sans-serif;text-align:center}
+.qtext{font-weight:900;font-size:19px;line-height:1.25;margin:8px 0 14px}
+.qquote{font-family:Georgia,serif;font-style:italic;color:var(--gold);font-size:19px;margin-top:6px}
+.answers{display:grid;gap:12px}
+.ans{display:flex;align-items:center;gap:14px;min-height:72px;border-radius:16px;color:#fff;font-size:19px;font-weight:900;text-align:left;padding:12px 16px;line-height:1.2}
+.ans .l{font-family:'Lilita One',sans-serif;font-weight:400;font-size:34px;width:30px;text-align:center;flex:none}
+.cdm{height:8px;background:#22070c;border-radius:9px;overflow:hidden;margin:4px 0 14px}
+.cdm i{display:block;height:100%;background:var(--gold);transition:width .2s linear}
+.chosen{display:inline-flex;align-items:center;justify-content:center;width:110px;height:110px;border-radius:24px;font-family:'Lilita One',sans-serif;font-size:64px;color:#fff;margin:10px 0}
+.verdict{font-size:40px}
+.verdict.ok{color:var(--ok)}
+.sticky{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 0;display:flex;align-items:center;gap:10px;border-bottom:2px solid var(--line);margin-bottom:12px}
+.sticky .money{font-size:22px;flex:1}
+.ready.on{background:#1f5a3d;border:2px solid var(--ok)}
+.cat{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.trap{text-align:left;display:grid;gap:1px;background:var(--pan2);border:3px solid transparent;border-radius:14px;padding:8px 10px;font-weight:700;font-size:14px}
+.trap b{font-size:15px}
+.trap .p{color:var(--gold);font-weight:900}
+.trap .w{font-size:12px;color:var(--mut)}
+.trap.sel{border-color:var(--gold);background:#6a2a1c}
+.rooms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.rooms button{background:var(--pan2);font-size:15px}
+.rooms button.yes{background:var(--gold);color:#2a0a10}
+.mine{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.mine li{display:flex;align-items:center;gap:10px;background:var(--pan);border-radius:12px;padding:6px 6px 6px 12px}
+.mine li span{flex:1}
+.mine button{min-height:38px;padding:4px 12px;font-size:14px}
+section+section{margin-top:18px}
+h3.sec{font-size:20px;margin-bottom:8px}
+.status{font-size:13px;color:var(--mut)}
+.status.off{color:#ff9a9a;font-weight:900}
+</style>
+</head>
+<body>
+<header><b>Die grosse Bescherung</b><span id="net" class="status"></span></header>
+<main id="app"><p>Lädt …</p></main>
+<script src="/shared/data.js"></script>
+<script src="/shared/house.js"></script>
+<script src="/net.js"></script>
+<script src="/phone.js"></script>
+</body>
+</html>
